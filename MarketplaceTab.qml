@@ -6,6 +6,7 @@ import Quickshell.Io
 import qs.Commons
 import qs.Ui
 import "MarketplaceValidation.js" as MarketplaceValidation
+import "InstallCancellation.js" as InstallCancellation
 
 // Marketplace tab: browses and installs animations from the community repo.
 // Everything in index.json is community-submitted and therefore untrusted:
@@ -161,6 +162,13 @@ ColumnLayout {
   // others' downloads got silently reattributed to it or dropped).
   property var _installJobs: []
   property bool _installBusy: false
+  // Cancelling an in-flight install cannot be synchronous: Process.running =
+  // false only requests termination, and the child's exited arrives later. The
+  // queue must not start the next job until that exit has been seen, because
+  // onExited reads the Process's mutable .job and would otherwise attribute the
+  // old exit to the job that just started. InstallCancellation.js holds that
+  // bookkeeping and is unit-tested under Node.
+  property var _cancel: InstallCancellation.create()
   // Ids currently queued or downloading, so a card can show "Installing…"
   // and a second click on the same card doesn't queue a redundant job.
   property var installingIds: []
@@ -228,15 +236,68 @@ ColumnLayout {
     repeat: false
     onTriggered: {
       var job = root._installJobs.length > 0 ? root._installJobs[0] : null
-      // Detach the handlers before killing the children: stopping a Process
-      // raises exited, and that must not be attributed to this job a second
-      // time, nor to whichever job starts next.
-      prepareDirProcess.job = null
-      downloadProcess.job = null
-      downloadProcess.callback = null
-      prepareDirProcess.running = false
-      downloadProcess.running = false
-      if (job) _onInstallFailed(job, "install exceeded the time limit")
+      if (!job || job.finished) return
+      _beginCancellation(job, "install exceeded the time limit")
+    }
+  }
+
+  // Abandons whatever children are running for this job and holds the queue in
+  // a cancelling state until their exits have been seen. The job is failed only
+  // then, so _processNextJob cannot install the next job's properties while an
+  // old exit is still to come.
+  function _beginCancellation(job, reason) {
+    // Read the live running state: a child that has already exited will send no
+    // further exit, and counting one would make the next job's real exit be
+    // swallowed instead. QML's event loop is single-threaded, so no exited
+    // handler can run between this read and the state update.
+    var running = {
+      prepareDir: prepareDirProcess.running,
+      download: downloadProcess.running
+    }
+    var pending = InstallCancellation.begin(root._cancel, job, reason, running)
+    // Detach the job and callback so nothing reads them while we wait.
+    prepareDirProcess.job = null
+    downloadProcess.job = null
+    downloadProcess.callback = null
+    if (pending === 0) {
+      _completeCancellation()
+      return
+    }
+    prepareDirProcess.running = false
+    downloadProcess.running = false
+    killEscalation.restart()
+  }
+
+  // Called from each Process's onExited when the exit belonged to an abandoned
+  // invocation.
+  function _onAbandonedExit() {
+    if (InstallCancellation.noteAbandonedExit(root._cancel)) {
+      killEscalation.stop()
+      _completeCancellation()
+    }
+  }
+
+  function _completeCancellation() {
+    var taken = InstallCancellation.take(root._cancel)
+    if (taken.job) _onInstallFailed(taken.job, taken.reason)
+  }
+
+  // A child that ignores the termination request -- or one that failed to launch,
+  // where exited may never arrive at all -- must not wedge the queue. SIGKILL
+  // the stragglers, then give up waiting and let the queue move on. Late exits
+  // stay swallowed, so they still cannot be attributed to a later job.
+  Timer {
+    id: killEscalation
+    interval: 5000
+    repeat: false
+    onTriggered: {
+      var names = InstallCancellation.pendingNames(root._cancel)
+      for (var i = 0; i < names.length; i++) {
+        var proc = names[i] === "download" ? downloadProcess : prepareDirProcess
+        if (proc.running) proc.signal(9)
+      }
+      var taken = InstallCancellation.forceComplete(root._cancel)
+      if (taken.job) _onInstallFailed(taken.job, taken.reason)
     }
   }
 
@@ -257,6 +318,12 @@ ColumnLayout {
     property var job: null
     running: false
     onExited: function(code, signal) {
+      // An exit from an invocation the queue abandoned says nothing about
+      // whatever job is current now; swallow it and let the cancellation finish.
+      if (InstallCancellation.shouldSwallow(root._cancel, "prepareDir")) {
+        _onAbandonedExit()
+        return
+      }
       var job = prepareDirProcess.job
       prepareDirProcess.job = null
       if (!job) return
@@ -311,6 +378,10 @@ ColumnLayout {
     ]
     running: false
     onExited: function(code, signal) {
+      if (InstallCancellation.shouldSwallow(root._cancel, "download")) {
+        _onAbandonedExit()
+        return
+      }
       var callback = downloadProcess.callback
       var job = downloadProcess.job
       downloadProcess.callback = null
