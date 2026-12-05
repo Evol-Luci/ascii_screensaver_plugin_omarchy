@@ -82,49 +82,182 @@ ColumnLayout {
     return root.installedIds.indexOf(animId) !== -1
   }
 
-  function fetch() {
-    root.fetchStatus = "loading"
-    root.fetchError = ""
-    fetchRequest.active = true
-  }
+  property bool _destroying: false
 
   // --- network fetch ---
-  property string _rawJson: ""
+  // Fetched via a per-invocation curl Process with --max-filesize rather than
+  // XMLHttpRequest: XHR buffers and decodes the entire response body before
+  // JS can inspect it, whereas curl aborts during transfer (exit 63) as soon
+  // as the byte limit is reached, before UTF-8 decoding or JSON.parse().
+  property int _indexFetchSeq: 0
+  property var _activeIndexFetch: null
+  property var _cancellingFetches: []
 
-  Timer {
-    id: fetchRequest
-    interval: 0
-    repeat: false
-    running: false
-    property bool active: false
-    onActiveChanged: if (active) { running = true }
-    onTriggered: {
-      var xhr = new XMLHttpRequest()
-      xhr.open("GET", root.indexUrl, true)
-      xhr.timeout = 10000
-      xhr.ontimeout = function() {
-        fetchRequest.active = false
-        root.fetchStatus = "error"
-        root.fetchError = "Request timed out after 10s — could not load marketplace index."
-      }
-      xhr.onreadystatechange = function() {
-        if (xhr.readyState !== XMLHttpRequest.DONE) return
-        fetchRequest.active = false
-        if (xhr.status === 200) {
-          root._rawJson = xhr.responseText
-          root._parseIndex()
-        } else {
-          root.fetchStatus = "error"
-          root.fetchError = "HTTP " + xhr.status + " — could not load marketplace index."
-        }
-      }
-      xhr.send()
+  function fetch() {
+    if (!MarketplaceValidation.isAllowedSourceUrl(root.indexUrl)) {
+      root.fetchStatus = "error"
+      root.fetchError = "Refused to fetch marketplace index from disallowed URL."
+      return
+    }
+    if (root._activeIndexFetch) {
+      _abortIndexFetch(root._activeIndexFetch)
+      root._activeIndexFetch = null
+    }
+    root.fetchStatus = "loading"
+    root.fetchError = ""
+    var fetchId = ++root._indexFetchSeq
+    var proc = indexFetchProcessComponent.createObject(root, {
+      fetchId: fetchId,
+      command: [
+        "curl", "-sL", "--fail", "--globoff",
+        "--proto", "=https", "--proto-redir", "=https",
+        "--max-redirs", "5",
+        "--max-filesize", String(MarketplaceValidation.MAX_INDEX_BYTES),
+        "--max-time", "10",
+        root.indexUrl
+      ]
+    })
+    if (!proc) {
+      root.fetchStatus = "error"
+      root.fetchError = "Could not create process to load marketplace index."
+      return
+    }
+    root._activeIndexFetch = proc
+    indexFetchDeadline.restart()
+    proc.launchRequested = true
+    proc.running = true
+  }
+
+  function _abortIndexFetch(proc) {
+    if (!proc || proc.cancelled) return
+    proc.cancelled = true
+    if (proc.running) {
+      proc.running = false
+      root._cancellingFetches.push(proc)
+      indexFetchKillEscalation.restart()
+    } else if (!proc.settled) {
+      proc.settled = true
+      proc.destroy()
     }
   }
 
-  function _parseIndex() {
+  function _removeCancellingFetch(proc) {
+    var idx = root._cancellingFetches.indexOf(proc)
+    if (idx !== -1) root._cancellingFetches.splice(idx, 1)
+    if (root._cancellingFetches.length === 0) indexFetchKillEscalation.stop()
+  }
+
+  // Client-side ceiling slightly above curl's --max-time 10 so a stuck fetch
+  // cannot leave the tab in "loading" indefinitely.
+  Timer {
+    id: indexFetchDeadline
+    interval: 15000
+    repeat: false
+    onTriggered: {
+      if (!root._activeIndexFetch) return
+      var proc = root._activeIndexFetch
+      root._activeIndexFetch = null
+      _abortIndexFetch(proc)
+      root.fetchStatus = "error"
+      root.fetchError = "Request timed out — could not load marketplace index."
+    }
+  }
+
+  Timer {
+    id: indexFetchKillEscalation
+    interval: 3000
+    repeat: false
+    onTriggered: {
+      var list = root._cancellingFetches.slice()
+      root._cancellingFetches = []
+      for (var i = 0; i < list.length; i++) {
+        var proc = list[i]
+        if (!proc || proc.settled) continue
+        if (proc.running) {
+          proc.signal(9)
+        } else {
+          proc.settled = true
+          proc.destroy()
+        }
+      }
+    }
+  }
+
+  Component {
+    id: indexFetchProcessComponent
+    Process {
+      id: fetchProc
+      property int fetchId: 0
+      property bool launchRequested: false
+      property bool sawExited: false
+      property bool settled: false
+      property bool cancelled: false
+      running: false
+      stdout: StdioCollector {
+        id: fetchCollector
+        waitForEnd: true
+      }
+      onExited: function(code, status) {
+        sawExited = true
+        if (settled) return
+        settled = true
+        root._removeCancellingFetch(fetchProc)
+        var isActive = !root._destroying && !cancelled && fetchId === root._indexFetchSeq
+        if (root._activeIndexFetch === fetchProc) {
+          root._activeIndexFetch = null
+          indexFetchDeadline.stop()
+        }
+        if (isActive) {
+          if (code === 63) {
+            root.fetchStatus = "error"
+            root.fetchError = "Marketplace index exceeded the "
+              + MarketplaceValidation.MAX_INDEX_BYTES + "-byte transfer limit."
+          } else if (code === 28) {
+            root.fetchStatus = "error"
+            root.fetchError = "Request timed out after 10s — could not load marketplace index."
+          } else if (code !== 0) {
+            root.fetchStatus = "error"
+            root.fetchError = "Could not load marketplace index (curl exit " + code + ")."
+          } else {
+            // Re-check raw byte length before accessing .text (UTF-8 decode)
+            // or calling JSON.parse().
+            var rawBytes = fetchCollector.data
+            var byteLen = rawBytes && typeof rawBytes.byteLength === "number"
+              ? rawBytes.byteLength : -1
+            if (!MarketplaceValidation.isIndexWithinByteLimit(byteLen)) {
+              root.fetchStatus = "error"
+              root.fetchError = "Marketplace index exceeded the "
+                + MarketplaceValidation.MAX_INDEX_BYTES + "-byte size limit."
+            } else {
+              root._parseIndex(fetchCollector.text)
+            }
+          }
+        }
+        fetchProc.destroy()
+      }
+      onRunningChanged: {
+        // Quickshell emits no `exited` signal when a Process fails to launch;
+        // instead `running` drops back to false without `sawExited`.
+        if (running || !launchRequested || sawExited || settled) return
+        settled = true
+        root._removeCancellingFetch(fetchProc)
+        var isActive = !root._destroying && !cancelled && fetchId === root._indexFetchSeq
+        if (root._activeIndexFetch === fetchProc) {
+          root._activeIndexFetch = null
+          indexFetchDeadline.stop()
+        }
+        if (isActive) {
+          root.fetchStatus = "error"
+          root.fetchError = "Could not start curl to load marketplace index."
+        }
+        fetchProc.destroy()
+      }
+    }
+  }
+
+  function _parseIndex(rawJson) {
     try {
-      var parsed = JSON.parse(root._rawJson)
+      var parsed = JSON.parse(rawJson)
       // Validate before anything is shown or installable. An entry we cannot
       // vouch for is dropped rather than repaired — we cannot know which part
       // of it was intended.
@@ -155,20 +288,15 @@ ColumnLayout {
   }
 
   // --- Install logic ---
-  // Installs are queued and run one at a time. Each job owns its own entry
-  // and file-index instead of sharing them on `root` — installing several
-  // animations before the first one finishes used to overwrite that shared
-  // state, so only the last click's install ever actually completed (the
-  // others' downloads got silently reattributed to it or dropped).
+  // Installs are queued and run one at a time. Each child execution (`rm` or
+  // `curl`) gets its own Process instance and unique invocation id tracked by
+  // InstallCancellation.js, rather than reusing singleton Process objects with
+  // shared swallow counters. That binds cancellation strictly to each
+  // invocation and handles launch failures explicitly via `onRunningChanged`.
   property var _installJobs: []
   property bool _installBusy: false
-  // Cancelling an in-flight install cannot be synchronous: Process.running =
-  // false only requests termination, and the child's exited arrives later. The
-  // queue must not start the next job until that exit has been seen, because
-  // onExited reads the Process's mutable .job and would otherwise attribute the
-  // old exit to the job that just started. InstallCancellation.js holds that
-  // bookkeeping and is unit-tested under Node.
   property var _cancel: InstallCancellation.create()
+  property var _activeProcesses: ({})
   // Ids currently queued or downloading, so a card can show "Installing…"
   // and a second click on the same card doesn't queue a redundant job.
   property var installingIds: []
@@ -236,68 +364,184 @@ ColumnLayout {
     repeat: false
     onTriggered: {
       var job = root._installJobs.length > 0 ? root._installJobs[0] : null
-      if (!job || job.finished) return
+      if (!job || job.finished || InstallCancellation.isCancelling(root._cancel)) return
       _beginCancellation(job, "install exceeded the time limit")
     }
   }
 
-  // Abandons whatever children are running for this job and holds the queue in
-  // a cancelling state until their exits have been seen. The job is failed only
-  // then, so _processNextJob cannot install the next job's properties while an
-  // old exit is still to come.
+  // Abandons the current job's tracked invocations by id and holds the queue
+  // until every one settles via `exited`, explicit launch failure, or SIGKILL
+  // escalation.
   function _beginCancellation(job, reason) {
-    // Read the live running state: a child that has already exited will send no
-    // further exit, and counting one would make the next job's real exit be
-    // swallowed instead. QML's event loop is single-threaded, so no exited
-    // handler can run between this read and the state update.
-    var running = {
-      prepareDir: prepareDirProcess.running,
-      download: downloadProcess.running
-    }
-    var pending = InstallCancellation.begin(root._cancel, job, reason, running)
-    // Detach the job and callback so nothing reads them while we wait.
-    prepareDirProcess.job = null
-    downloadProcess.job = null
-    downloadProcess.callback = null
-    if (pending === 0) {
-      _completeCancellation()
+    var res = InstallCancellation.begin(root._cancel, job, reason)
+    if (res.alreadyCancelling) return
+    if (res.immediate) {
+      _onInstallFailed(job, reason)
       return
     }
-    prepareDirProcess.running = false
-    downloadProcess.running = false
-    killEscalation.restart()
-  }
-
-  // Called from each Process's onExited when the exit belonged to an abandoned
-  // invocation.
-  function _onAbandonedExit() {
-    if (InstallCancellation.noteAbandonedExit(root._cancel)) {
-      killEscalation.stop()
-      _completeCancellation()
+    for (var i = 0; i < res.pendingIds.length; i++) {
+      var id = res.pendingIds[i]
+      var proc = root._activeProcesses[id]
+      if (!proc) {
+        _handleInstallLaunchFailed(id, null)
+        continue
+      }
+      proc.onSuccess = null
+      if (proc.running) {
+        proc.running = false
+      } else {
+        // Already not running without an exit (e.g. failed launch): resolve
+        // explicitly instead of waiting for an `exited` signal that won't come.
+        proc.settled = true
+        _handleInstallLaunchFailed(id, proc)
+      }
+    }
+    if (InstallCancellation.isCancelling(root._cancel)) {
+      killEscalation.restart()
     }
   }
 
-  function _completeCancellation() {
-    var taken = InstallCancellation.take(root._cancel)
-    if (taken.job) _onInstallFailed(taken.job, taken.reason)
-  }
-
-  // A child that ignores the termination request -- or one that failed to launch,
-  // where exited may never arrive at all -- must not wedge the queue. SIGKILL
-  // the stragglers, then give up waiting and let the queue move on. Late exits
-  // stay swallowed, so they still cannot be attributed to a later job.
+  // A child that ignores SIGTERM must not wedge the queue. Force-complete
+  // removes the timed-out invocation ids (retaining no expected-exit counts),
+  // SIGKILLs any still-running stragglers, and lets the queue advance. Any
+  // late signal for a force-completed id misses `invocations` and is ignored.
   Timer {
     id: killEscalation
     interval: 5000
     repeat: false
     onTriggered: {
-      var names = InstallCancellation.pendingNames(root._cancel)
-      for (var i = 0; i < names.length; i++) {
-        var proc = names[i] === "download" ? downloadProcess : prepareDirProcess
-        if (proc.running) proc.signal(9)
-      }
       var taken = InstallCancellation.forceComplete(root._cancel)
+      for (var i = 0; i < taken.killIds.length; i++) {
+        var id = taken.killIds[i]
+        var proc = root._activeProcesses[id]
+        if (!proc) continue
+        proc.onSuccess = null
+        if (proc.running) {
+          proc.signal(9)
+        } else {
+          delete root._activeProcesses[id]
+          proc.settled = true
+          proc.destroy()
+        }
+      }
       if (taken.job) _onInstallFailed(taken.job, taken.reason)
+    }
+  }
+
+  Component {
+    id: installProcessComponent
+    Process {
+      id: proc
+      property int invocationId: 0
+      property string kind: ""
+      property string sourceUrl: ""
+      property var onSuccess: null
+      property bool launchRequested: false
+      property bool sawExited: false
+      property bool settled: false
+      running: false
+      onExited: function(code, status) {
+        sawExited = true
+        if (settled) return
+        settled = true
+        root._handleInstallExit(invocationId, code, status, proc)
+      }
+      onRunningChanged: {
+        // Quickshell emits no `exited` on launch failure; `running` transitions
+        // back to false while `sawExited` stays false. Handle explicitly so
+        // live jobs fail immediately and cancellations never wait for a
+        // nonexistent exit.
+        if (running || !launchRequested || sawExited || settled) return
+        settled = true
+        root._handleInstallLaunchFailed(invocationId, proc)
+      }
+    }
+  }
+
+  function _spawnInstallProcess(kind, job, argv, sourceUrl, onSuccess) {
+    var invocationId = InstallCancellation.register(root._cancel, kind, job)
+    var proc = installProcessComponent.createObject(root, {
+      invocationId: invocationId,
+      kind: kind,
+      command: argv,
+      sourceUrl: sourceUrl || "",
+      onSuccess: onSuccess || null
+    })
+    if (!proc) {
+      InstallCancellation.onLaunchFailed(root._cancel, invocationId)
+      _onInstallFailed(job, "could not create " + kind + " process")
+      return
+    }
+    root._activeProcesses[invocationId] = proc
+    proc.launchRequested = true
+    proc.running = true
+  }
+
+  function _handleInstallExit(invocationId, code, status, proc) {
+    if (proc && root._activeProcesses[invocationId] === proc) {
+      delete root._activeProcesses[invocationId]
+    }
+    var sourceUrl = proc ? proc.sourceUrl : ""
+    var onSuccess = proc ? proc.onSuccess : null
+    if (proc) {
+      proc.onSuccess = null
+      proc.destroy()
+    }
+    if (root._destroying) return
+
+    var outcome = InstallCancellation.onExit(root._cancel, invocationId)
+    if (outcome.action === "ignore") return
+    if (outcome.action === "cancelled") {
+      if (outcome.completeCancellation) {
+        killEscalation.stop()
+        if (outcome.job) _onInstallFailed(outcome.job, outcome.reason)
+      }
+      return
+    }
+
+    var job = outcome.job
+    if (!job || job.finished) return
+    if (outcome.kind === "prepareDir") {
+      if (code !== 0) {
+        _onInstallFailed(job, "could not clear the animation directory")
+        return
+      }
+      _downloadNextFile(job)
+      return
+    }
+    if (outcome.kind === "download") {
+      if (code !== 0) {
+        // Previously the callback ran unconditionally, so a failed download
+        // counted as a completed install.
+        _onInstallFailed(job, "download failed for " + sourceUrl + " (curl exit " + code + ")")
+        return
+      }
+      if (onSuccess) onSuccess()
+    }
+  }
+
+  function _handleInstallLaunchFailed(invocationId, proc) {
+    if (proc && root._activeProcesses[invocationId] === proc) {
+      delete root._activeProcesses[invocationId]
+    }
+    if (proc) {
+      proc.onSuccess = null
+      proc.destroy()
+    }
+    if (root._destroying) return
+
+    var outcome = InstallCancellation.onLaunchFailed(root._cancel, invocationId)
+    if (outcome.action === "ignore") return
+    if (outcome.action === "cancelled") {
+      if (outcome.completeCancellation) {
+        killEscalation.stop()
+        if (outcome.job) _onInstallFailed(outcome.job, outcome.reason)
+      }
+      return
+    }
+    if (outcome.action === "launchFailed" && outcome.job) {
+      var bin = outcome.kind === "prepareDir" ? "rm" : "curl"
+      _onInstallFailed(outcome.job, "could not start " + bin + " process")
     }
   }
 
@@ -308,31 +552,7 @@ ColumnLayout {
   // inside the animations dir, so this rm is bounded to one entry. Argv form,
   // never a shell string — no part of this is parsed by a shell.
   function _prepareJobDir(job) {
-    prepareDirProcess.job = job
-    prepareDirProcess.command = ["rm", "-rf", "--", job.destDir]
-    prepareDirProcess.running = true
-  }
-
-  Process {
-    id: prepareDirProcess
-    property var job: null
-    running: false
-    onExited: function(code, signal) {
-      // An exit from an invocation the queue abandoned says nothing about
-      // whatever job is current now; swallow it and let the cancellation finish.
-      if (InstallCancellation.shouldSwallow(root._cancel, "prepareDir")) {
-        _onAbandonedExit()
-        return
-      }
-      var job = prepareDirProcess.job
-      prepareDirProcess.job = null
-      if (!job) return
-      if (code !== 0) {
-        _onInstallFailed(job, "could not clear the animation directory")
-        return
-      }
-      _downloadNextFile(job)
-    }
+    _spawnInstallProcess("prepareDir", job, ["rm", "-rf", "--", job.destDir], "", null)
   }
 
   function _downloadNextFile(job) {
@@ -348,52 +568,22 @@ ColumnLayout {
     }, job)
   }
 
+  // --fail so an HTTP error is an error rather than a saved error page,
+  // --proto so a redirect cannot leave https, and the two limits so a
+  // hostile or broken source cannot fill the disk or hang the queue.
+  // --globoff because curl expands [n-m] and {a,b} in the URL itself, so one
+  // catalog URL could otherwise become many transfers regardless of the
+  // per-entry file limit. --max-time bounds each transfer only, so the
+  // whole job is bounded separately by jobDeadline above.
   function _downloadFile(url, dest, callback, job) {
-    downloadProcess.url = url
-    downloadProcess.dest = dest
-    downloadProcess.callback = callback
-    downloadProcess.job = job
-    downloadProcess.running = true
-  }
-
-  Process {
-    id: downloadProcess
-    property string url: ""
-    property string dest: ""
-    property var callback: null
-    property var job: null
-    // --fail so an HTTP error is an error rather than a saved error page,
-    // --proto so a redirect cannot leave https, and the two limits so a
-    // hostile or broken source cannot fill the disk or hang the queue.
-    // --globoff because curl expands [n-m] and {a,b} in the URL itself, so one
-    // catalog URL could otherwise become many transfers regardless of the
-    // per-entry file limit. --max-time bounds each transfer only, so the
-    // whole job is bounded separately by jobDeadline below.
-    command: [
+    _spawnInstallProcess("download", job, [
       "curl", "-sL", "--fail", "--globoff",
       "--proto", "=https", "--proto-redir", "=https",
+      "--max-redirs", "5",
       "--max-filesize", "10485760",
       "--max-time", "30",
       "--create-dirs", "-o", dest, url
-    ]
-    running: false
-    onExited: function(code, signal) {
-      if (InstallCancellation.shouldSwallow(root._cancel, "download")) {
-        _onAbandonedExit()
-        return
-      }
-      var callback = downloadProcess.callback
-      var job = downloadProcess.job
-      downloadProcess.callback = null
-      downloadProcess.job = null
-      if (code !== 0) {
-        // Previously the callback ran unconditionally, so a failed download
-        // counted as a completed install.
-        if (job) _onInstallFailed(job, "download failed for " + downloadProcess.url + " (curl exit " + code + ")")
-        return
-      }
-      if (callback) callback()
-    }
+    ], url, callback)
   }
 
   // Every job ends exactly once. The deadline can fire while a child is
@@ -415,6 +605,30 @@ ColumnLayout {
       root.failedIds = root.failedIds.concat([job.id])
     }
     _finishJob(job)
+  }
+
+  Component.onDestruction: {
+    root._destroying = true
+    jobDeadline.stop()
+    killEscalation.stop()
+    indexFetchDeadline.stop()
+    indexFetchKillEscalation.stop()
+    if (root._activeIndexFetch) {
+      root._activeIndexFetch.cancelled = true
+      if (root._activeIndexFetch.running) root._activeIndexFetch.running = false
+      root._activeIndexFetch = null
+    }
+    for (var f = 0; f < root._cancellingFetches.length; f++) {
+      var fp = root._cancellingFetches[f]
+      if (fp && fp.running) fp.running = false
+    }
+    root._cancellingFetches = []
+    var ids = Object.keys(root._activeProcesses)
+    for (var i = 0; i < ids.length; i++) {
+      var p = root._activeProcesses[ids[i]]
+      if (p && p.running) p.running = false
+    }
+    root._activeProcesses = ({})
   }
 
   // Looks up the already-validated local filename for the entry's declared

@@ -1,128 +1,215 @@
-// Bookkeeping for cancelling an in-flight install.
+// Per-invocation lifecycle and cancellation bookkeeping for install children.
 //
-// Quickshell's Process.running = false only *requests* termination; the child's
-// `exited` arrives later, through the event loop. The install pipeline keeps the
-// current job on the Process itself (`downloadProcess.job`), and `onExited`
-// reads that mutable property. So if the queue starts the next job before the
-// cancelled child has exited, the next job's properties are already installed
-// and the old exit is attributed to it -- failing or advancing a job that just
-// started. Clearing `.job` first only protects the window before it is
-// reassigned, and `job.finished` does not help because the next job is a
-// different, unfinished one.
+// Each child process (`rm` to clear an entry directory, `curl` to download a
+// file) is created as its own Process instance with a unique monotonically
+// increasing invocation id. Binding cancellation to the invocation id rather
+// than to a shared per-slot swallow counter eliminates two failure modes:
 //
-// Two rules come out of that, and this module tracks both:
+//   1. An old invocation's delayed `exited` signal can never be attributed to
+//      a subsequent job's Process instance, because each invocation owns its
+//      own id and Process.
+//   2. Forced completion (`forceComplete`) deletes the timed-out invocation
+//      ids instead of retaining an expected-exit count. If a child failed to
+//      launch (where Quickshell emits no `exited` signal) or never reports an
+//      exit, nothing is left behind that could swallow the next job's
+//      legitimate exit.
 //
-//   1. An exit from an invocation the queue has abandoned is identified as such
-//      and ignored, rather than being read against whatever job is current.
-//   2. The queue stays in a cancelling state -- no next job is started -- until
-//      every abandoned child has actually exited, or escalation gives up.
+// Launch failures are handled explicitly via `onLaunchFailed(state, id)`:
+//
+//   - For a live invocation, the caller fails the job immediately rather than
+//     waiting for the full install deadline.
+//   - For an invocation currently being cancelled, `onLaunchFailed` resolves
+//     the pending cancellation immediately instead of waiting for an `exited`
+//     signal that Quickshell will never emit.
 //
 // Keep this file plain JS with no QML imports: tests/install-cancellation.test.js
 // requires it directly under Node.
 
-var CHILDREN = ["prepareDir", "download"];
-
 function create() {
   return {
-    // Per-child count of exits that belong to abandoned invocations and must
-    // be swallowed. Counted rather than a boolean because a cancellation can
-    // abandon both children at once, and because an escalated cancellation can
-    // still see its exit arrive afterwards.
-    swallow: { prepareDir: 0, download: 0 },
-    // Exits still expected before the cancellation is finished.
-    pending: 0,
-    cancelling: false,
-    job: null,
-    reason: ""
+    nextId: 1,
+    // Currently tracked ("live" or "cancelling") invocations keyed by id.
+    // Entries are removed on exit, on launch failure, or on forceComplete.
+    invocations: {},
+    // Active cancellation waiting for the current job's invocations to settle
+    // before failing the job and letting the queue advance.
+    cancellation: null
   };
 }
 
-// Starts a cancellation. `running` says which children are actually running
-// right now; only those will produce an exit.
-//
-// Reading the live running state matters: counting an exit from a child that
-// has already finished would make the next legitimate exit be swallowed
-// instead, which looks like an install that silently never completes. The
-// caller reads Process.running synchronously, and QML's event loop is
-// single-threaded, so no exited handler can interleave between that read and
-// this call.
-function begin(state, job, reason, running) {
-  state.job = job;
-  state.reason = reason;
-  state.pending = 0;
-  for (var i = 0; i < CHILDREN.length; i++) {
-    var name = CHILDREN[i];
-    if (running && running[name]) {
-      state.swallow[name] += 1;
-      state.pending += 1;
-    }
-  }
-  state.cancelling = state.pending > 0;
-  return state.pending;
+// Registers a newly created child Process invocation and returns its unique id.
+function register(state, kind, job) {
+  var id = state.nextId;
+  state.nextId += 1;
+  state.invocations[id] = {
+    id: id,
+    kind: kind,
+    job: job,
+    status: "live"
+  };
+  return id;
 }
 
 function isCancelling(state) {
-  return state.cancelling === true;
+  return state.cancellation !== null;
 }
 
-// True when this child's exit belongs to an abandoned invocation. Consumes one
-// count, so the *next* exit from the same child -- which will belong to a live
-// job -- is handled normally.
-function shouldSwallow(state, name) {
-  if (!state.swallow[name] || state.swallow[name] <= 0) return false;
-  state.swallow[name] -= 1;
-  return true;
-}
-
-// Records that one abandoned child has exited. Returns true when that was the
-// last one and the cancellation can now finish.
-function noteAbandonedExit(state) {
-  if (state.pending > 0) state.pending -= 1;
-  if (state.pending === 0 && state.cancelling) {
-    state.cancelling = false;
-    return true;
-  }
-  return false;
-}
-
-// The children still owed an exit, for escalation to signal.
-function pendingNames(state) {
+// Returns the numeric invocation ids still awaited by the active cancellation.
+function pendingIds(state) {
+  if (!state.cancellation) return [];
+  var keys = Object.keys(state.cancellation.pendingIds);
   var out = [];
-  for (var i = 0; i < CHILDREN.length; i++) {
-    if (state.swallow[CHILDREN[i]] > 0) out.push(CHILDREN[i]);
-  }
+  for (var i = 0; i < keys.length; i++) out.push(Number(keys[i]));
   return out;
 }
 
-// Gives up waiting. Used when a child will not exit -- including one that
-// failed to launch, where `exited` may never arrive at all -- so the queue is
-// never wedged by a cancellation that cannot finish. The swallow counts are
-// deliberately left in place: a late exit must still not be attributed to
-// whatever job is current by then.
-function forceComplete(state) {
-  state.pending = 0;
-  state.cancelling = false;
-  return take(state);
+// Begins cancelling `job`. Every currently tracked live invocation belonging to
+// `job` is transitioned to "cancelling" and recorded in `cancellation.pendingIds`.
+//
+// Returns `{ pendingIds, immediate, alreadyCancelling }`:
+//   - `alreadyCancelling: true` if a cancellation is already underway.
+//   - `immediate: true` if `job` has no tracked live invocations (caller can
+//     fail `job` immediately without waiting for any child signal).
+//   - Otherwise the caller must request termination on each id in `pendingIds`
+//     and wait until every one resolves via `onExit`, `onLaunchFailed`, or
+//     `forceComplete`.
+function begin(state, job, reason) {
+  if (state.cancellation !== null) {
+    return { pendingIds: [], immediate: false, alreadyCancelling: true };
+  }
+  var ids = Object.keys(state.invocations);
+  var pending = {};
+  var list = [];
+  for (var i = 0; i < ids.length; i++) {
+    var inv = state.invocations[ids[i]];
+    if (inv && inv.status === "live" && inv.job === job) {
+      inv.status = "cancelling";
+      pending[inv.id] = true;
+      list.push(inv.id);
+    }
+  }
+  if (list.length === 0) {
+    return { pendingIds: [], immediate: true, alreadyCancelling: false };
+  }
+  state.cancellation = {
+    job: job,
+    reason: reason,
+    pendingIds: pending
+  };
+  return { pendingIds: list, immediate: false, alreadyCancelling: false };
 }
 
-// Hands back the cancelled job exactly once, so it cannot be failed twice.
-function take(state) {
-  var job = state.job;
-  var reason = state.reason;
-  state.job = null;
-  state.reason = "";
-  return { job: job, reason: reason };
+function _resolveCancelling(state, id) {
+  if (!state.cancellation) {
+    return { action: "ignore", kind: "", job: null, reason: "", completeCancellation: false };
+  }
+  delete state.cancellation.pendingIds[id];
+  if (Object.keys(state.cancellation.pendingIds).length === 0) {
+    var job = state.cancellation.job;
+    var reason = state.cancellation.reason;
+    state.cancellation = null;
+    return {
+      action: "cancelled",
+      kind: "",
+      job: job,
+      reason: reason,
+      completeCancellation: true
+    };
+  }
+  return {
+    action: "cancelled",
+    kind: "",
+    job: null,
+    reason: "",
+    completeCancellation: false
+  };
+}
+
+// Handles `Process.exited` for `id`.
+//
+// Returns `{ action, kind, job, reason, completeCancellation }`:
+//   - action === "handle": normal exit for live `job`
+//   - action === "cancelled": exit belonged to an actively cancelling invocation
+//     (`completeCancellation === true` when it was the last one, handing back
+//     `job` and `reason` exactly once)
+//   - action === "ignore": invocation was already force-completed or settled
+function onExit(state, id) {
+  var inv = state.invocations[id];
+  if (!inv) {
+    return { action: "ignore", kind: "", job: null, reason: "", completeCancellation: false };
+  }
+  delete state.invocations[id];
+  if (inv.status === "live") {
+    return {
+      action: "handle",
+      kind: inv.kind,
+      job: inv.job,
+      reason: "",
+      completeCancellation: false
+    };
+  }
+  var res = _resolveCancelling(state, id);
+  res.kind = inv.kind;
+  return res;
+}
+
+// Handles an explicit process launch failure (`runningChanged` back to false
+// without `exited`) for `id`.
+//
+// Returns `{ action, kind, job, reason, completeCancellation }`:
+//   - action === "launchFailed": live invocation failed to start; caller should
+//     fail `job` immediately
+//   - action === "cancelled": invocation failed to start during cancellation;
+//     resolves that pending id immediately since `exited` will never arrive
+//   - action === "ignore": invocation was already force-completed or settled
+function onLaunchFailed(state, id) {
+  var inv = state.invocations[id];
+  if (!inv) {
+    return { action: "ignore", kind: "", job: null, reason: "", completeCancellation: false };
+  }
+  delete state.invocations[id];
+  if (inv.status === "live") {
+    return {
+      action: "launchFailed",
+      kind: inv.kind,
+      job: inv.job,
+      reason: "",
+      completeCancellation: false
+    };
+  }
+  var res = _resolveCancelling(state, id);
+  res.kind = inv.kind;
+  return res;
+}
+
+// Gives up waiting after escalation timeout. Removes the timed-out invocation
+// ids from `invocations` and clears `cancellation`, returning `{ job, reason,
+// killIds }`. Any late `exited` or launch-failure signal for those ids will
+// miss `invocations` and be ignored; if no signal ever arrives, nothing is
+// retained to interfere with later invocations.
+function forceComplete(state) {
+  if (!state.cancellation) {
+    return { job: null, reason: "", killIds: [] };
+  }
+  var killIds = pendingIds(state);
+  for (var i = 0; i < killIds.length; i++) {
+    delete state.invocations[killIds[i]];
+  }
+  var job = state.cancellation.job;
+  var reason = state.cancellation.reason;
+  state.cancellation = null;
+  return { job: job, reason: reason, killIds: killIds };
 }
 
 if (typeof module !== "undefined") {
   module.exports = {
     create: create,
-    begin: begin,
+    register: register,
     isCancelling: isCancelling,
-    shouldSwallow: shouldSwallow,
-    noteAbandonedExit: noteAbandonedExit,
-    pendingNames: pendingNames,
-    forceComplete: forceComplete,
-    take: take
+    pendingIds: pendingIds,
+    begin: begin,
+    onExit: onExit,
+    onLaunchFailed: onLaunchFailed,
+    forceComplete: forceComplete
   };
 }

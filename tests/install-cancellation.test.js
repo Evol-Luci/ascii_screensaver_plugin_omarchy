@@ -1,11 +1,7 @@
-// Tests for InstallCancellation.js -- the bookkeeping that keeps a cancelled
-// install's child exit from being attributed to the next job.
+// Tests for InstallCancellation.js -- per-invocation lifecycle and cancellation
+// bookkeeping for install child processes.
 //
-// The bug this guards against: the deadline cleared the Process's .job and set
-// running = false, then immediately started the next job, which reassigned
-// .job. Because stopping a Process only *requests* termination, the old exit
-// arrived afterwards and onExited read the new job out of the same mutable
-// property -- failing a job that had just started.
+// Run with: node tests/install-cancellation.test.js
 
 const C = require("../InstallCancellation.js");
 
@@ -20,93 +16,181 @@ function check(label, got, want) {
   }
 }
 
-const JOB = { id: "ocean" };
+const JOB_A = { id: "ocean" };
+const JOB_B = { id: "fireworks" };
 
-// --- beginning a cancellation -------------------------------------------
+// --- normal live lifecycle ----------------------------------------------
 
 {
   const s = C.create();
-  const pending = C.begin(s, JOB, "timed out", { prepareDir: true, download: false });
-  check("one running child means one exit to wait for", pending, 1);
-  check("cancellation is in progress", C.isCancelling(s), true);
+  const id1 = C.register(s, "prepareDir", JOB_A);
+  const id2 = C.register(s, "download", JOB_A);
+  check("invocation ids are unique and monotonic", id2 > id1, true);
+
+  const r1 = C.onExit(s, id1);
+  check("live prepareDir exit is handled for its bound job",
+    [r1.action, r1.kind, r1.job.id, r1.completeCancellation],
+    ["handle", "prepareDir", "ocean", false]);
+
+  const r2 = C.onExit(s, id2);
+  check("live download exit is handled for its bound job",
+    [r2.action, r2.kind, r2.job.id, r2.completeCancellation],
+    ["handle", "download", "ocean", false]);
+
+  check("duplicate exit for same id is ignored", C.onExit(s, id2).action, "ignore");
+}
+
+// --- beginning and completing a cancellation ----------------------------
+
+{
+  const s = C.create();
+  const id1 = C.register(s, "prepareDir", JOB_A);
+  const res = C.begin(s, JOB_A, "timed out");
+  check("one live invocation yields one pending id", res, {
+    pendingIds: [id1],
+    immediate: false,
+    alreadyCancelling: false
+  });
+  check("cancellation is active", C.isCancelling(s), true);
+  check("pendingIds reports the cancelling id", C.pendingIds(s), [id1]);
+
+  const dup = C.begin(s, JOB_A, "second trigger");
+  check("re-entering begin while cancelling is a no-op", dup, {
+    pendingIds: [],
+    immediate: false,
+    alreadyCancelling: true
+  });
+
+  const ex = C.onExit(s, id1);
+  check("exit of sole cancelling invocation completes cancellation",
+    [ex.action, ex.kind, ex.job.id, ex.reason, ex.completeCancellation],
+    ["cancelled", "prepareDir", "ocean", "timed out", true]);
+  check("cancellation is cleared after completion", C.isCancelling(s), false);
+  check("no pending ids remain", C.pendingIds(s), []);
 }
 
 {
   const s = C.create();
-  check("both running means two exits",
-    C.begin(s, JOB, "timed out", { prepareDir: true, download: true }), 2);
-}
+  const id1 = C.register(s, "prepareDir", JOB_A);
+  const id2 = C.register(s, "download", JOB_A);
+  const res = C.begin(s, JOB_A, "timed out");
+  check("two live invocations yield two pending ids", res.pendingIds.sort(), [id1, id2].sort());
 
-{
-  const s = C.create();
-  const pending = C.begin(s, JOB, "timed out", { prepareDir: false, download: false });
-  // Nothing is running, so no exit will ever arrive. Counting one here would
-  // wedge the queue forever waiting for it.
-  check("no running child means nothing to wait for", pending, 0);
-  check("and the cancellation is already complete", C.isCancelling(s), false);
-}
+  const e1 = C.onExit(s, id1);
+  check("first cancelled exit does not complete cancellation",
+    [e1.action, e1.completeCancellation, e1.job], ["cancelled", false, null]);
+  check("still cancelling after first exit", C.isCancelling(s), true);
 
-// --- swallowing the abandoned exits -------------------------------------
-
-{
-  const s = C.create();
-  C.begin(s, JOB, "timed out", { prepareDir: true, download: true });
-  check("prepareDir's abandoned exit is swallowed", C.shouldSwallow(s, "prepareDir"), true);
-  check("download's abandoned exit is swallowed", C.shouldSwallow(s, "download"), true);
-}
-
-{
-  const s = C.create();
-  C.begin(s, JOB, "timed out", { prepareDir: true, download: false });
-  C.shouldSwallow(s, "prepareDir");
-  // THE REGRESSION THAT MATTERS: over-counting would eat a real exit from the
-  // next job, which looks like an install that silently never finishes.
-  check("a second exit from the same child is NOT swallowed",
-    C.shouldSwallow(s, "prepareDir"), false);
-  check("and the other child was never abandoned, so its exit is live",
-    C.shouldSwallow(s, "download"), false);
-}
-
-{
-  const s = C.create();
-  check("with no cancellation underway nothing is swallowed",
-    C.shouldSwallow(s, "download"), false);
-}
-
-// --- completing ---------------------------------------------------------
-
-{
-  const s = C.create();
-  C.begin(s, JOB, "timed out", { prepareDir: true, download: true });
-  check("first abandoned exit does not complete it", C.noteAbandonedExit(s), false);
-  check("second one does", C.noteAbandonedExit(s), true);
+  const e2 = C.onExit(s, id2);
+  check("second cancelled exit completes cancellation and returns job once",
+    [e2.action, e2.completeCancellation, e2.job.id, e2.reason],
+    ["cancelled", true, "ocean", "timed out"]);
   check("no longer cancelling", C.isCancelling(s), false);
 }
 
 {
   const s = C.create();
-  C.begin(s, JOB, "timed out", { prepareDir: true, download: false });
-  C.noteAbandonedExit(s);
-  const taken = C.take(s);
-  check("take() hands back the cancelled job and reason",
-    [taken.job.id, taken.reason], ["ocean", "timed out"]);
-  check("and only once, so the job cannot be failed twice",
-    C.take(s).job, null);
+  const res = C.begin(s, JOB_A, "timed out");
+  check("no tracked invocations completes immediately", res, {
+    pendingIds: [],
+    immediate: true,
+    alreadyCancelling: false
+  });
+  check("not left in cancelling state", C.isCancelling(s), false);
 }
 
-// --- escalation ---------------------------------------------------------
+// --- explicit launch failures -------------------------------------------
 
 {
   const s = C.create();
-  C.begin(s, JOB, "timed out", { prepareDir: true, download: true });
-  // A child that never exits -- including one that failed to launch, where
-  // exited may never arrive at all -- must not hold the queue forever.
-  check("escalation reports what still has to be killed",
-    C.pendingNames(s).sort(), ["download", "prepareDir"]);
-  check("forcing completion returns the job", C.forceComplete(s).job.id, "ocean");
-  check("and clears the cancelling state", C.isCancelling(s), false);
-  check("a late exit after forcing is still swallowed, not attributed",
-    C.shouldSwallow(s, "prepareDir"), true);
+  const id1 = C.register(s, "prepareDir", JOB_A);
+  const lf = C.onLaunchFailed(s, id1);
+  check("live launch failure returns launchFailed immediately with bound job",
+    [lf.action, lf.kind, lf.job.id, lf.completeCancellation],
+    ["launchFailed", "prepareDir", "ocean", false]);
+  check("subsequent signal for same failed id is ignored",
+    C.onExit(s, id1).action, "ignore");
+
+  // Next job on a fresh invocation id works normally.
+  const id2 = C.register(s, "prepareDir", JOB_B);
+  const e2 = C.onExit(s, id2);
+  check("next job's exit after prior launch failure is handled normally",
+    [e2.action, e2.job.id], ["handle", "fireworks"]);
+}
+
+{
+  const s = C.create();
+  const id1 = C.register(s, "prepareDir", JOB_A);
+  C.begin(s, JOB_A, "timed out");
+  // Launch failure arrives during cancellation: Quickshell will never emit exited.
+  const lf = C.onLaunchFailed(s, id1);
+  check("launch failure during cancellation resolves cancellation immediately",
+    [lf.action, lf.kind, lf.job.id, lf.reason, lf.completeCancellation],
+    ["cancelled", "prepareDir", "ocean", "timed out", true]);
+  check("cancellation is cleared", C.isCancelling(s), false);
+
+  const id2 = C.register(s, "prepareDir", JOB_B);
+  const e2 = C.onExit(s, id2);
+  check("next job's legitimate exit is NOT swallowed after launch failure during cancel",
+    [e2.action, e2.job.id], ["handle", "fireworks"]);
+}
+
+// --- forced completion & regression for retained expected exits ---------
+
+{
+  const s = C.create();
+  const id1 = C.register(s, "prepareDir", JOB_A);
+  C.begin(s, JOB_A, "timed out");
+  const forced = C.forceComplete(s);
+  check("forceComplete returns job, reason, and killIds",
+    [forced.job.id, forced.reason, forced.killIds],
+    ["ocean", "timed out", [id1]]);
+  check("cancellation is cleared after forceComplete", C.isCancelling(s), false);
+  check("second forceComplete returns null job (no double failure)",
+    C.forceComplete(s), { job: null, reason: "", killIds: [] });
+
+  // THE REGRESSION REPORTED AT 4ff1940:
+  // Suppose invocation id1 failed to launch and NEVER emits `exited`.
+  // The next job starts on a fresh invocation id2 and exits normally.
+  // Because forceComplete retained no shared swallow count, id2 MUST be handled.
+  const id2 = C.register(s, "prepareDir", JOB_B);
+  const e2 = C.onExit(s, id2);
+  check("next job's exit is handled even when force-completed invocation never exits",
+    [e2.action, e2.kind, e2.job.id], ["handle", "prepareDir", "fireworks"]);
+}
+
+{
+  const s = C.create();
+  const id1 = C.register(s, "download", JOB_A);
+  C.begin(s, JOB_A, "timed out");
+  C.forceComplete(s);
+
+  // Next job starts before id1's late exit arrives.
+  const id2 = C.register(s, "download", JOB_B);
+
+  const late = C.onExit(s, id1);
+  check("late exit from force-completed invocation is ignored by id",
+    [late.action, late.job], ["ignore", null]);
+
+  const live = C.onExit(s, id2);
+  check("active next job's exit is unaffected by late exit from old invocation",
+    [live.action, live.kind, live.job.id], ["handle", "download", "fireworks"]);
+}
+
+{
+  const s = C.create();
+  const id1 = C.register(s, "download", JOB_A);
+  C.begin(s, JOB_A, "timed out");
+  C.forceComplete(s);
+
+  const id2 = C.register(s, "download", JOB_B);
+  const lateFail = C.onLaunchFailed(s, id1);
+  check("late launch failure from force-completed invocation is ignored",
+    lateFail.action, "ignore");
+
+  const live = C.onExit(s, id2);
+  check("next job's exit still succeeds after late launch failure on old id",
+    [live.action, live.job.id], ["handle", "fireworks"]);
 }
 
 console.log(`\n${passed} passed, ${failed} failed`);

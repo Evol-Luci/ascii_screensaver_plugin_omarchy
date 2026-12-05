@@ -36,6 +36,13 @@ var MAX_FILES_PER_ENTRY = 8;
 // collection.
 var MAX_CATALOG_ENTRIES = 1000;
 
+// Maximum response size in bytes accepted for index.json. Enforced during
+// transfer by curl (--max-filesize) and checked against the raw byte count
+// before UTF-8 decoding or JSON.parse(). The live catalog is ~86 KiB for ~35
+// entries; 2 MiB leaves room to grow toward MAX_CATALOG_ENTRIES while capping
+// memory use in the shared shell.
+var MAX_INDEX_BYTES = 2 * 1024 * 1024;
+
 // Hyprland key names: letters, digits, and the XF86_* media keys.
 var HOTKEY_PATTERN = /^[A-Za-z0-9_]{1,32}$/;
 
@@ -223,6 +230,14 @@ function validateIndex(animations, baseDir) {
   return { entries: entries, rejected: rejected };
 }
 
+// True when a raw index response byte length is a finite integer within
+// MAX_INDEX_BYTES. Checked before decoding UTF-8 or calling JSON.parse().
+function isIndexWithinByteLimit(byteLength) {
+  if (typeof byteLength !== "number" || !isFinite(byteLength)) return false;
+  if (byteLength < 0 || Math.floor(byteLength) !== byteLength) return false;
+  return byteLength <= MAX_INDEX_BYTES;
+}
+
 // The hotkey field is typed by the user, but it used to be interpolated into
 // a `bash -c` string, where JSON quoting still leaves $(...) and backticks
 // live. The snippet is now passed to wl-copy as an argv element, so this is
@@ -243,8 +258,10 @@ if (typeof module !== "undefined") {
     destinationFor: destinationFor,
     validateEntry: validateEntry,
     validateIndex: validateIndex,
+    isIndexWithinByteLimit: isIndexWithinByteLimit,
     isValidHotkeyKey: isValidHotkeyKey,
     MAX_FILES_PER_ENTRY: MAX_FILES_PER_ENTRY,
-    MAX_CATALOG_ENTRIES: MAX_CATALOG_ENTRIES
+    MAX_CATALOG_ENTRIES: MAX_CATALOG_ENTRIES,
+    MAX_INDEX_BYTES: MAX_INDEX_BYTES
   };
 }

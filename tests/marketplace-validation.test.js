@@ -193,6 +193,18 @@ check("index keeps only valid entries", filtered.entries.length, 2);
 check("index counts rejects", filtered.rejected.length, 2);
 check("index keeps entry object identity", filtered.entries[0].entry.id, "bonsai");
 
+// --- index byte-limit checks ----------------------------------------------
+check("MAX_INDEX_BYTES is 2 MiB", V.MAX_INDEX_BYTES, 2 * 1024 * 1024);
+check("zero bytes within limit", V.isIndexWithinByteLimit(0), true);
+check("typical index size within limit", V.isIndexWithinByteLimit(86000), true);
+check("exact MAX_INDEX_BYTES accepted", V.isIndexWithinByteLimit(V.MAX_INDEX_BYTES), true);
+check("one byte over MAX_INDEX_BYTES rejected", V.isIndexWithinByteLimit(V.MAX_INDEX_BYTES + 1), false);
+check("negative byte count rejected", V.isIndexWithinByteLimit(-1), false);
+check("NaN byte count rejected", V.isIndexWithinByteLimit(NaN), false);
+check("Infinity byte count rejected", V.isIndexWithinByteLimit(Infinity), false);
+check("non-integer byte count rejected", V.isIndexWithinByteLimit(12.5), false);
+check("string byte count rejected", V.isIndexWithinByteLimit("100"), false);
+
 // --- hotkey keys ----------------------------------------------------------
 check("plain key", V.isValidHotkeyKey("F12"), true);
 check("letter key", V.isValidHotkeyKey("S"), true);
