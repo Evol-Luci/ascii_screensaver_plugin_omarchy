@@ -46,8 +46,20 @@ Item {
     ? ourConfig.mediaStayAwake : "video"
   readonly property bool mediaPlaying: playingPlayers().length > 0
   readonly property bool videoPlaying: playingPlayers().some(p => root.isVideoPlayer(p))
-  readonly property bool mediaInhibit: mediaStayAwake === "all" ? mediaPlaying
+  readonly property bool rawMediaInhibit: mediaStayAwake === "all" ? mediaPlaying
     : mediaStayAwake === "video" ? videoPlaying : false
+  // Debounce rising mediaInhibit by 500 ms so brief track-change metadata
+  // blinks in browser music apps (e.g. Tidal / YouTube Music clearing
+  // trackAlbum for ~2 ms between songs) don't reset the idle countdown.
+  property bool mediaInhibit: false
+  // Browser music PWAs (Tidal, Spotify Web, YouTube Music) often hold a
+  // Wayland idle inhibitor (zwp_idle_inhibit_manager_v1) on their window.
+  // When only music players are inhibiting and mediaStayAwake allows the
+  // screensaver during music, bypass those music-only Wayland inhibitors
+  // while still respecting inhibitors from games, video players, or calls.
+  readonly property bool musicOnlyPlaying: mediaPlaying && !videoPlaying && !mediaInhibit
+  property bool onlyMusicInhibiting: false
+  readonly property bool bypassMusicInhibitor: musicOnlyPlaying && onlyMusicInhibiting
   readonly property bool nowPlayingEnabled: ourConfig.nowPlayingEnabled !== false
   readonly property string nowPlayingCorner: ["bottom-left", "bottom-right", "top-left", "top-right"].indexOf(ourConfig.nowPlayingCorner) >= 0
     ? ourConfig.nowPlayingCorner : "bottom-left"
@@ -59,6 +71,26 @@ Item {
     const players = Mpris.players.values
     for (let i = 0; i < players.length; i++) if (players[i].isPlaying) out.push(players[i])
     return out
+  }
+
+  function playingMusicPids() {
+    const out = []
+    const players = playingPlayers()
+    for (let i = 0; i < players.length; i++) {
+      if (!root.isVideoPlayer(players[i])) {
+        const pid = IdleModel.extractMprisPid(players[i].dbusName)
+        if (pid > 0) out.push(pid)
+      }
+    }
+    return out
+  }
+
+  function probeMusicInhibitors() {
+    if (!root.musicOnlyPlaying) {
+      root.onlyMusicInhibiting = false
+      return
+    }
+    if (!inhibitorProbe.running) inhibitorProbe.running = true
   }
 
   // MPRIS has no "this is video" flag, so classify by player and metadata:
@@ -265,6 +297,7 @@ Item {
       mediaPlaying: root.mediaPlaying,
       videoPlaying: root.videoPlaying,
       mediaInhibit: root.mediaInhibit,
+      bypassMusicInhibitor: root.bypassMusicInhibitor,
       nowPlayingEnabled: root.nowPlayingEnabled,
       nowPlayingCorner: root.nowPlayingCorner,
       nowPlayingVisibility: root.nowPlayingVisibility,
@@ -334,11 +367,55 @@ Item {
     return applyStayAwake(!value, true, "ipc")
   }
 
+  onRawMediaInhibitChanged: {
+    if (root.rawMediaInhibit) {
+      mediaInhibitRiseTimer.restart()
+    } else {
+      mediaInhibitRiseTimer.stop()
+      root.mediaInhibit = false
+    }
+  }
+
+  onMusicOnlyPlayingChanged: root.probeMusicInhibitors()
+
   onMediaInhibitChanged: {
     logEvent("media", root.mediaInhibit ? "playing: idle held off" : "stopped")
     // Media started before the screensaver appeared (the only window in
     // which it can matter): abandon this idle cycle.
     if (root.mediaInhibit && root.idledThisCycle && !root.screensaverStartedThisCycle) cancelIdleCycle("media-playing")
+  }
+
+  Timer {
+    id: mediaInhibitRiseTimer
+    interval: 500
+    repeat: false
+    onTriggered: if (root.rawMediaInhibit) root.mediaInhibit = true
+  }
+
+  Process {
+    id: inhibitorProbe
+    command: ["hyprctl", "clients", "-j"]
+    stdout: StdioCollector { id: inhibitorCollector }
+    onExited: function(code, status) {
+      if (code !== 0 || !root.musicOnlyPlaying) {
+        root.onlyMusicInhibiting = false
+        return
+      }
+      try {
+        var clients = JSON.parse(inhibitorCollector.text)
+        root.onlyMusicInhibiting = IdleModel.onlyMusicPlayersInhibiting(clients, root.playingMusicPids())
+      } catch (e) {
+        root.onlyMusicInhibiting = false
+      }
+    }
+  }
+
+  Timer {
+    id: inhibitorProbeTimer
+    interval: 3000
+    repeat: true
+    running: root.musicOnlyPlaying
+    onTriggered: root.probeMusicInhibitors()
   }
 
   IdleMonitor {
@@ -347,7 +424,7 @@ Item {
     // playback stops.
     enabled: root.idleEnabled && !root.mediaInhibit
     timeout: root.firstIdleTimeoutSeconds
-    respectInhibitors: true
+    respectInhibitors: !root.bypassMusicInhibitor
     onIsIdleChanged: root.handleIdleChanged()
   }
 
@@ -452,6 +529,8 @@ Item {
 
   Component.onCompleted: {
     logEvent("service-ready")
+    root.mediaInhibit = root.rawMediaInhibit
+    root.probeMusicInhibitors()
     refreshStayAwakeState()
     var userConfigDir = ConfigPaths.userConfigPath().replace(/\/[^/]+$/, "")
     ensureUserConfigDir.command = ["mkdir", "-p", userConfigDir]
