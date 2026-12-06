@@ -281,11 +281,14 @@ Item {
     cancelIdleCycle("activity")
   }
 
+  readonly property bool isCurrentlyIdle: root.bypassMusicInhibitor
+    ? musicBypassIdleMonitor.isIdle : idleMonitor.isIdle
+
   function handleIdleChanged() {
-    logEvent("idle-monitor", idleMonitor.isIdle ? "idle" : "active")
+    logEvent("idle-monitor", root.isCurrentlyIdle ? "idle" : "active")
     if (!root.idleEnabled) return
 
-    if (idleMonitor.isIdle) startIdleCycle()
+    if (root.isCurrentlyIdle) startIdleCycle()
     else handleActiveSignal()
   }
 
@@ -303,7 +306,7 @@ Item {
       nowPlayingVisibility: root.nowPlayingVisibility,
       stayAwakeStateLoaded: root.stayAwakeStateLoaded,
       stayAwakeStatePath: root.stayAwakeStatePath,
-      idle: idleMonitor.isIdle,
+      idle: root.isCurrentlyIdle,
       inIdleCycle: root.idledThisCycle,
       screensaverStarted: root.screensaverStartedThisCycle,
       screensaver: root.screensaverTimeoutSeconds,
@@ -418,14 +421,27 @@ Item {
     onTriggered: root.probeMusicInhibitors()
   }
 
+  // Two separate IdleMonitors with fixed `respectInhibitors` rather than
+  // toggling `respectInhibitors` on one instance: in Quickshell 0.3.1,
+  // dynamically flipping `respectInhibitors` from true to false stops idle
+  // notifications from ever firing, whereas toggling `enabled` on a dedicated
+  // `respectInhibitors: false` instance works reliably.
   IdleMonitor {
     id: idleMonitor
     // Disabling resets the countdown, so idle time only counts from when
     // playback stops.
-    enabled: root.idleEnabled && !root.mediaInhibit
+    enabled: root.idleEnabled && !root.mediaInhibit && !root.bypassMusicInhibitor
     timeout: root.firstIdleTimeoutSeconds
-    respectInhibitors: !root.bypassMusicInhibitor
-    onIsIdleChanged: root.handleIdleChanged()
+    respectInhibitors: true
+    onIsIdleChanged: if (!root.bypassMusicInhibitor) root.handleIdleChanged()
+  }
+
+  IdleMonitor {
+    id: musicBypassIdleMonitor
+    enabled: root.idleEnabled && !root.mediaInhibit && root.bypassMusicInhibitor
+    timeout: root.firstIdleTimeoutSeconds
+    respectInhibitors: false
+    onIsIdleChanged: if (root.bypassMusicInhibitor) root.handleIdleChanged()
   }
 
   Timer {
@@ -447,7 +463,7 @@ Item {
     interval: 3000
     repeat: false
     onTriggered: {
-      if (root.idleEnabled && root.idledThisCycle && root.screensaverStartedThisCycle && root.screensaverWindowCount === 0 && !idleMonitor.isIdle) {
+      if (root.idleEnabled && root.idledThisCycle && root.screensaverStartedThisCycle && root.screensaverWindowCount === 0 && !root.isCurrentlyIdle) {
         root.cancelIdleCycle("screensaver-not-running")
       }
     }
