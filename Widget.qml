@@ -75,16 +75,21 @@ BarWidget {
     bar: root.bar
     // Nerd Font: nf-md-monitor (󱄄, U+F1104) — matches the README's suggested icon.
     text: "\uDB84\uDD04"
-    tooltipText: "ASCII Screensaver — open settings"
+    tooltipText: "ASCII Screensaver — left-click: settings · right-click: start screensaver"
     Accessible.name: "Open ASCII Screensaver settings"
     Accessible.role: Accessible.Button
     Accessible.onPressAction: button.triggerPress(Qt.LeftButton)
     onPressed: function(mouseButton) {
-      if (mouseButton === Qt.LeftButton)
+      if (mouseButton === Qt.LeftButton) {
         Quickshell.execDetached([
           "omarchy-shell", "shell", "summon",
           "io.github.evol-luci.ascii-screensaver", "{}"
         ])
+      } else if (mouseButton === Qt.RightButton) {
+        Quickshell.execDetached([
+          "bash", root.pluginDir + "/bin/ascii-screensaver-launch", "all"
+        ])
+      }
     }
   }
 }
