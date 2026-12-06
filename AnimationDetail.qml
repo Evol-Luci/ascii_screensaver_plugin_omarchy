@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ParamMeta.js" as ParamMeta
 
@@ -32,7 +33,7 @@ ColumnLayout {
     text: root.animationSchema && root.animationSchema.title
       ? root.animationSchema.title : ParamMeta.formatLabel(root.animationName)
     textFormat: Text.PlainText
-    color: Color.foreground
+    color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.heading
     wrapMode: Text.WordWrap
@@ -43,7 +44,7 @@ ColumnLayout {
     visible: text !== ""
     text: root.animationSchema && root.animationSchema.hint ? root.animationSchema.hint : ""
     textFormat: Text.PlainText
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap
@@ -61,7 +62,7 @@ ColumnLayout {
     Text {
       Layout.fillWidth: true
       text: "The preview above follows these settings as you change them. Full screen plays it as the screensaver would, even while it is switched off."
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -83,7 +84,7 @@ ColumnLayout {
       text: root.isUserInstalled
         ? "Removes this animation from your panel and rotation, and deletes its downloaded files. Reinstall it from the Marketplace tab."
         : "Removes this animation from your panel and rotation. Re-install it from the Marketplace tab."
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -127,7 +128,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.paramNames.length === 0
     text: "This animation has no adjustable settings."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap

@@ -33,8 +33,8 @@ BarWidget {
     ? (ownConfig.showBarIcon !== false)
     : settingShowIcon
 
-  implicitWidth:  showIcon ? button.implicitWidth  : 0
-  implicitHeight: showIcon ? button.implicitHeight : 0
+  implicitWidth:  showIcon ? (root.vertical ? root.barSize : button.implicitWidth)  : 0
+  implicitHeight: showIcon ? (root.vertical ? button.implicitHeight : root.barSize) : 0
   visible: showIcon
 
   // Watch the same user config path that Panel.qml writes to, so toggling

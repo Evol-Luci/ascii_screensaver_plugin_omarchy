@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ConfigPaths.js" as ConfigPaths
 import "ParamMeta.js" as ParamMeta
@@ -303,7 +304,7 @@ Item {
     id: window
     visible: false
     title: "ASCII Screensaver Settings"
-    color: Color.background
+    color: Commons.Color.background
     implicitWidth: Style.space(860)
     implicitHeight: Style.space(680)
     minimumSize: Qt.size(Style.space(360), Style.space(360))
@@ -338,7 +339,7 @@ Item {
 
         Text {
           text: "ASCII SCREENSAVER"
-          color: Color.foreground
+          color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
           font.bold: true
@@ -348,14 +349,14 @@ Item {
           Layout.alignment: Qt.AlignVCenter
           implicitWidth: Style.normalBorderWidth
           implicitHeight: Style.font.heading
-          color: Color.muted
+          color: Commons.Color.muted
           opacity: 0.35
         }
 
         Text {
           // Same Nerd Font glyph (nf-md-monitor) as the bar widget icon.
           text: "󱄄"
-          color: Color.foreground
+          color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.icon
         }
@@ -364,13 +365,13 @@ Item {
           Layout.alignment: Qt.AlignVCenter
           implicitWidth: Style.normalBorderWidth
           implicitHeight: Style.font.heading
-          color: Color.muted
+          color: Commons.Color.muted
           opacity: 0.35
         }
 
         Text {
           text: "A living, growing screensaver for Omarchy"
-          color: Color.muted
+          color: Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
         }
@@ -480,7 +481,7 @@ Item {
           visible: !window.narrow
           Layout.fillHeight: true
           Layout.preferredWidth: Style.normalBorderWidth
-          color: Color.muted
+          color: Commons.Color.muted
           opacity: 0.25
         }
 
@@ -509,14 +510,14 @@ Item {
               Layout.preferredHeight: Layout.preferredWidth * 9 / 16
               color: "#000000"
               radius: Style.cornerRadius
-              border.color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.15)
+              border.color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.15)
               border.width: Style.normalBorderWidth
 
               // Only seen until the window appears on top of it.
               Text {
                 anchors.centerIn: parent
                 text: "Starting preview…"
-                color: Color.muted
+                color: Commons.Color.muted
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
               }

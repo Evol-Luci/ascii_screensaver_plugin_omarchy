@@ -4,6 +4,7 @@ import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "MarketplaceValidation.js" as MarketplaceValidation
 import "InstallCancellation.js" as InstallCancellation
@@ -754,7 +755,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.fetchStatus === "error"
     text: root.fetchError
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap
@@ -765,7 +766,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.installError !== ""
     text: root.installError
-    color: Color.urgent
+    color: Commons.Color.urgent
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap
@@ -780,7 +781,7 @@ ColumnLayout {
     text: root.rejectedEntries.length + (root.rejectedEntries.length === 1
       ? " catalog entry was hidden because it failed validation."
       : " catalog entries were hidden because they failed validation.")
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap

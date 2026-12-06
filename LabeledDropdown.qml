@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // Dropdown carries its own label but has no room for explanatory text,
@@ -29,7 +30,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.description !== ""
     text: root.description
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap

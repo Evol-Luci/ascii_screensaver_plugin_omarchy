@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ParamMeta.js" as ParamMeta
 
@@ -37,7 +38,7 @@ ColumnLayout {
     Text {
       Layout.fillWidth: true
       text: root.label
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.subtitle
       elide: Text.ElideRight
@@ -45,7 +46,7 @@ ColumnLayout {
 
     Text {
       text: root.valueText !== "" ? root.valueText : ParamMeta.formatValue(root.displayValue)
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.subtitle
       horizontalAlignment: Text.AlignRight
@@ -59,7 +60,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.description !== ""
     text: root.description
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap

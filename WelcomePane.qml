@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 
 // Shown in the detail pane until something is picked from the sidebar.
 ColumnLayout {
@@ -18,7 +19,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "ASCII Screensaver"
-    color: Color.foreground
+    color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.heading
     wrapMode: Text.WordWrap
@@ -29,7 +30,7 @@ ColumnLayout {
     text: root.mode === "single"
       ? "Playing one chosen animation every time the screensaver starts."
       : "Picking a random animation each time the screensaver starts, weighted by the values you set."
-    color: Color.foreground
+    color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap
@@ -38,7 +39,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: root.animationCount + " animations installed, " + root.enabledCount + " enabled."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap
@@ -48,7 +49,7 @@ ColumnLayout {
     Layout.fillWidth: true
     text: root.marketplaceCount + " from the Marketplace, "
       + (root.animationCount - root.marketplaceCount) + " built-in."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -57,7 +58,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Choose General on the left to set how long the screen waits before the screensaver and the lock appear, or pick any animation to tune how it looks. Changes save as you make them."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body
     wrapMode: Text.WordWrap
@@ -67,7 +68,7 @@ ColumnLayout {
     Layout.fillWidth: true
     Layout.topMargin: Style.spacing.md
     text: "♥ a note from the dev"
-    color: Color.accent
+    color: Commons.Color.accent
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
 
@@ -86,7 +87,7 @@ ColumnLayout {
     Text {
       Layout.fillWidth: true
       text: "I grew up with screensavers — the flying toasters, the pipes, the mesmerizing 3D mazes that meant nothing was actually happening but you'd watch anyway. This started as an attempt to bring a little of that back, rebuilt in ASCII for an idle screen that still feels alive. The classic aquarium screensaver got a full reimagining here, and enough of it swam over into Terrarium that it ended up living there too. But I didn't want it to stop at nostalgia — the Marketplace is where this gets to grow past whatever I could dream up alone. Every animation you switch to started as someone's “what if this existed” — and I'm genuinely excited to see what people build next. If you've got an idea for something new, or your own spin on something old, the Marketplace repo is open. Submit it — I'd love to see it."
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.body
       wrapMode: Text.WordWrap
@@ -98,7 +99,7 @@ ColumnLayout {
 
       Text {
         text: "Star the plugin on GitHub"
-        color: Color.accent
+        color: Commons.Color.accent
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.underline: linkArea.containsMouse
@@ -114,7 +115,7 @@ ColumnLayout {
 
       Text {
         text: "Browse & submit animations"
-        color: Color.accent
+        color: Commons.Color.accent
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
         font.underline: submitLinkArea.containsMouse

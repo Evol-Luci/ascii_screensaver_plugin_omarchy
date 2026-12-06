@@ -2,6 +2,7 @@ import QtQuick
 import QtQuick.Controls
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 
 // A single card in the Marketplace tab for one available animation.
@@ -26,8 +27,8 @@ Rectangle {
 
   width: Style.space(260)
   height: cardColumn.implicitHeight + Style.spacing.lg * 2
-  color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, root.hovered ? 0.09 : 0.06)
-  border.color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, root.hovered ? 0.3 : 0.15)
+  color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, root.hovered ? 0.09 : 0.06)
+  border.color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, root.hovered ? 0.3 : 0.15)
   border.width: Style.normalBorderWidth
   radius: Style.cornerRadius
 
@@ -50,8 +51,8 @@ Rectangle {
       Layout.preferredHeight: Style.space(120)
       radius: Style.cornerRadius
       clip: true
-      color: Qt.rgba(Color.background.r, Color.background.g, Color.background.b, 1.0)
-      border.color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.15)
+      color: Qt.rgba(Commons.Color.background.r, Commons.Color.background.g, Commons.Color.background.b, 1.0)
+      border.color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.15)
       border.width: Style.normalBorderWidth
 
       AnimatedImage {
@@ -82,7 +83,7 @@ Rectangle {
         visible: !previewImage.visible
         text: (root.entry.name || root.entry.id || "?").charAt(0).toUpperCase()
         textFormat: Text.PlainText
-        color: Color.muted
+        color: Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.displayLarge
         opacity: 0.4
@@ -95,7 +96,7 @@ Rectangle {
         anchors.right: parent.right
         anchors.margins: Style.spacing.xs
         radius: Style.cornerRadius
-        color: Qt.rgba(Color.background.r, Color.background.g, Color.background.b, 0.75)
+        color: Qt.rgba(Commons.Color.background.r, Commons.Color.background.g, Commons.Color.background.b, 0.75)
         implicitWidth: installedLabel.implicitWidth + Style.spacing.sm * 2
         implicitHeight: installedLabel.implicitHeight + Style.spacing.xxs * 2
 
@@ -103,7 +104,7 @@ Rectangle {
           id: installedLabel
           anchors.centerIn: parent
           text: "Installed"
-          color: Color.accent
+          color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
           font.bold: true
@@ -115,7 +116,7 @@ Rectangle {
       Layout.fillWidth: true
       text: root.entry.name || root.entry.id || ""
       textFormat: Text.PlainText
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.body
       font.bold: true
@@ -127,7 +128,7 @@ Rectangle {
       visible: text !== ""
       text: root.entry.author || ""
       textFormat: Text.PlainText
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
     }
@@ -137,7 +138,7 @@ Rectangle {
       visible: text !== ""
       text: root.entry.description || ""
       textFormat: Text.PlainText
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap

@@ -1,6 +1,7 @@
 import QtQuick
 import QtQuick.Layouts
 import qs.Commons
+import qs.Commons as Commons
 
 // A selectable row in the left-hand list: title plus a muted status line.
 Rectangle {
@@ -15,8 +16,8 @@ Rectangle {
 
   implicitHeight: column.implicitHeight + Style.spacing.lg * 2
   radius: Style.cornerRadius
-  color: selected ? Color.menu.selectedBackground
-    : (mouse.containsMouse ? Color.menu.selectedBackground : "transparent")
+  color: selected ? Commons.Color.menu.selectedBackground
+    : (mouse.containsMouse ? Commons.Color.menu.selectedBackground : "transparent")
   opacity: selected || mouse.containsMouse ? 1.0 : (dimmed ? 0.55 : 1.0)
 
   ColumnLayout {
@@ -32,7 +33,7 @@ Rectangle {
       Layout.fillWidth: true
       text: root.title
       textFormat: Text.PlainText
-      color: root.selected ? Color.menu.selectedText : Color.foreground
+      color: root.selected ? Commons.Color.menu.selectedText : Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.subtitle
       elide: Text.ElideRight
@@ -43,7 +44,7 @@ Rectangle {
       visible: root.subtitle !== ""
       text: root.subtitle
       textFormat: Text.PlainText
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       elide: Text.ElideRight

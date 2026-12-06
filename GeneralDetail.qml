@@ -4,6 +4,7 @@ import QtQuick.Controls as C
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ParamMeta.js" as ParamMeta
 import "MarketplaceValidation.js" as MarketplaceValidation
@@ -45,7 +46,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "General"
-    color: Color.foreground
+    color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.heading
   }
@@ -128,7 +129,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.lockDelaySeconds <= root.screensaverDelaySeconds
     text: "The lock currently fires at or before the screensaver, so the screensaver will not be seen."
-    color: Color.urgent
+    color: Commons.Color.urgent
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -149,7 +150,7 @@ ColumnLayout {
     text: root.mode === "single"
       ? "Runs the screensaver full screen, playing the animation chosen above. Move the mouse or press a key to dismiss it."
       : "Runs the screensaver full screen, picking an animation at random exactly as it would on idle — so run it a few times to check your weights. To preview one specific animation, open it on the left instead."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -166,7 +167,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "The bar icon above is the easiest way to open this panel. You can also add this panel to the Omarchy settings menu, or bind a keyboard shortcut — the snippets below show how."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -177,7 +178,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Add to Omarchy settings menu"
-    color: Color.foreground
+    color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.subtitle
   }
@@ -185,7 +186,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Add the following entry to ~/.config/omarchy/extensions/omarchy-menu.jsonc (create the file if it doesn't exist). Changes are merged live — no shell restart needed."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -194,7 +195,7 @@ ColumnLayout {
   // Code block — menu snippet
   Rectangle {
     Layout.fillWidth: true
-    color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.06)
+    color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.06)
     radius: Style.cornerRadius
     implicitHeight: menuSnippet.implicitHeight + Style.spacing.lg * 2
 
@@ -205,7 +206,7 @@ ColumnLayout {
       anchors.top: parent.top
       anchors.margins: Style.spacing.lg
       text: "\"setup.ascii-screensaver\": {\n  \"icon\": \"󱄄\",\n  \"label\": \"ASCII Screensaver\",\n  \"action\": \"omarchy-shell shell summon io.github.evol-luci.ascii-screensaver '{}'\"\n}"
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: "monospace"
       font.pixelSize: Style.font.caption
       wrapMode: Text.WrapAnywhere
@@ -224,7 +225,7 @@ ColumnLayout {
     Text {
       visible: root.menuCopyStatus === "copied"
       text: "Paste into ~/.config/omarchy/extensions/omarchy-menu.jsonc"
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -234,7 +235,7 @@ ColumnLayout {
     Text {
       visible: root.menuCopyStatus === "error"
       text: "wl-copy not found — copy the snippet manually."
-      color: Color.urgent
+      color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -247,7 +248,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Bind a keyboard shortcut"
-    color: Color.foreground
+    color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.subtitle
   }
@@ -255,7 +256,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Add this line to your Hyprland config (usually ~/.config/hypr/hyprland.conf). Replace F12 with your preferred key. Changes take effect immediately."
-    color: Color.muted
+    color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
@@ -268,7 +269,7 @@ ColumnLayout {
 
     Text {
       text: "Key:"
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
     }
@@ -284,10 +285,10 @@ ColumnLayout {
       id: hotkeyField
       implicitWidth: Style.space(80)
       implicitHeight: Style.space(24)
-      color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.08)
+      color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.08)
       border.color: hotkeyField.activeFocus
-        ? Color.accent
-        : Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.2)
+        ? Commons.Color.accent
+        : Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.2)
       border.width: Style.normalBorderWidth
       radius: Style.cornerRadius
 
@@ -301,7 +302,7 @@ ColumnLayout {
         text: hotkeyField.activeFocus && root.hotkeyText === ""
           ? "press a key…"
           : (root.hotkeyText !== "" ? root.hotkeyText : "F12")
-        color: root.hotkeyText !== "" ? Color.foreground : Color.muted
+        color: root.hotkeyText !== "" ? Commons.Color.foreground : Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
       }
@@ -338,7 +339,7 @@ ColumnLayout {
   // Code block — hyprland bind snippet (updates live as user types)
   Rectangle {
     Layout.fillWidth: true
-    color: Qt.rgba(Color.foreground.r, Color.foreground.g, Color.foreground.b, 0.06)
+    color: Qt.rgba(Commons.Color.foreground.r, Commons.Color.foreground.g, Commons.Color.foreground.b, 0.06)
     radius: Style.cornerRadius
     implicitHeight: hyprSnippet.implicitHeight + Style.spacing.lg * 2
 
@@ -350,7 +351,7 @@ ColumnLayout {
       anchors.margins: Style.spacing.lg
       text: "bind = SUPER, " + (root.hotkeyText.trim() !== "" ? root.hotkeyText.trim() : "F12")
             + ", exec, omarchy-shell shell summon io.github.evol-luci.ascii-screensaver '{}'"
-      color: Color.foreground
+      color: Commons.Color.foreground
       font.family: "monospace"
       font.pixelSize: Style.font.caption
       wrapMode: Text.WrapAnywhere
@@ -371,7 +372,7 @@ ColumnLayout {
     Text {
       visible: root.hotkeyCopyStatus === "copied"
       text: "Paste into ~/.config/hypr/hyprland.conf"
-      color: Color.muted
+      color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -381,7 +382,7 @@ ColumnLayout {
     Text {
       visible: root.hotkeyCopyStatus === "invalid"
       text: "That isn't a key name — use letters, digits or underscores, like F12 or XF86_AudioPlay."
-      color: Color.urgent
+      color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
@@ -391,7 +392,7 @@ ColumnLayout {
     Text {
       visible: root.hotkeyCopyStatus === "error"
       text: "wl-copy not found — copy the snippet manually."
-      color: Color.urgent
+      color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
       wrapMode: Text.WordWrap
