@@ -118,6 +118,7 @@ Item {
   // actually called. The settings panel's live preview opens preview.html,
   // so it gets a different app_id and is never mistaken for a screensaver.
   readonly property string viewerAppId: "chrome-_" + pluginDir.replace(/\//g, "_") + "_system_viewer.html-Default"
+  readonly property string visualizerAppId: "chrome-_" + pluginDir.replace(/\//g, "_") + "_system_visualizer.html-Default"
 
   property bool stayAwake: false
   property bool stayAwakeStateLoaded: false
@@ -129,6 +130,8 @@ Item {
   property string lastEventAt: ""
   property var screensaverWindows: ({})
   property int screensaverWindowCount: 0
+  property var visualizerWindows: ({})
+  property var visualizerMonitors: []
   property var ourConfig: ({})
 
   function secondsFromConfig(value, fallback) {
@@ -251,18 +254,40 @@ Item {
     return IdleModel.eventParts(event, count)
   }
 
+  function refreshVisualizerMonitors() {
+    if (Object.keys(root.visualizerWindows).length === 0) {
+      root.visualizerMonitors = []
+      return
+    }
+    if (!visualizerProbe.running) visualizerProbe.running = true
+  }
+
   function handleHyprlandEvent(event) {
     var name = String(event && event.name ? event.name : "")
     if (name === "openwindow") {
       var open = eventParts(event, 4)
+      var address = String(open[0] || "")
       var cls = String(open[2] || "")
       if (cls === root.screensaverClass || cls === root.viewerAppId) {
-        root.handleScreensaverWindowOpened(open[0])
+        root.handleScreensaverWindowOpened(address)
+      } else if (cls === root.visualizerAppId) {
+        var nextVis = Object.assign({}, root.visualizerWindows)
+        nextVis[address] = true
+        root.visualizerWindows = nextVis
+        root.refreshVisualizerMonitors()
       }
     } else if (name === "closewindow") {
       var close = eventParts(event, 1)
-      var address = String(close[0] || "")
-      if (root.screensaverWindows[address]) root.handleScreensaverWindowClosed(address)
+      var closeAddr = String(close[0] || "")
+      if (root.screensaverWindows[closeAddr]) root.handleScreensaverWindowClosed(closeAddr)
+      if (root.visualizerWindows[closeAddr]) {
+        var pruned = Object.assign({}, root.visualizerWindows)
+        delete pruned[closeAddr]
+        root.visualizerWindows = pruned
+        root.refreshVisualizerMonitors()
+      }
+    } else if (name === "movewindow" || name === "movewindowv2" || name === "workspace" || name === "workspacev2" || name === "focusedmon" || name === "focusedmonv2") {
+      if (Object.keys(root.visualizerWindows).length > 0) root.refreshVisualizerMonitors()
     }
   }
 
@@ -553,9 +578,46 @@ Item {
     ensureUserConfigDir.running = true
   }
 
+  Process {
+    id: visualizerProbe
+    command: ["hyprctl", "clients", "-j"]
+    stdout: StdioCollector { id: visualizerCollector }
+    onExited: function(code, status) {
+      if (code !== 0) return
+      try {
+        var clients = JSON.parse(visualizerCollector.text)
+        var monitors = Hyprland.monitors.values || []
+        var idToMonitor = {}
+        for (var m = 0; m < monitors.length; m++) {
+          if (monitors[m]) idToMonitor[monitors[m].id] = monitors[m]
+        }
+        var activeNames = []
+        var liveAddrs = {}
+        for (var i = 0; i < clients.length; i++) {
+          var c = clients[i]
+          if (!c || c.class !== root.visualizerAppId) continue
+          var addr = String(c.address || "").replace(/^0x/, "")
+          if (addr) liveAddrs[addr] = true
+          if (c.hidden) continue
+          var mon = idToMonitor[c.monitor]
+          if (!mon || !mon.name) continue
+          var activeWsId = mon.activeWorkspace ? mon.activeWorkspace.id : null
+          var winWsId = c.workspace ? c.workspace.id : null
+          if (activeWsId !== null && winWsId !== null && activeWsId !== winWsId) continue
+          if (activeNames.indexOf(mon.name) === -1) activeNames.push(mon.name)
+        }
+        root.visualizerWindows = liveAddrs
+        root.visualizerMonitors = activeNames
+      } catch (e) {
+        root.visualizerMonitors = []
+      }
+    }
+  }
+
   NowPlayingOverlay {
     id: nowPlayingOverlay
     screensaverActive: root.screensaverWindowCount > 0
+    visualizerMonitors: root.visualizerMonitors
     enabled: root.nowPlayingEnabled
     corner: root.nowPlayingCorner
     visibilityMode: root.nowPlayingVisibility

@@ -14,6 +14,7 @@ Item {
   id: root
 
   property bool screensaverActive: false
+  property var visualizerMonitors: []
   property bool enabled: true
   property string corner: "bottom-left"
   property string visibilityMode: "dim"
@@ -21,6 +22,8 @@ Item {
   // players are preferred over video players.
   property var isVideoPlayerFn: null
 
+  readonly property bool overlayActive: root.screensaverActive
+    || (root.visualizerMonitors && root.visualizerMonitors.length > 0)
   readonly property string resolvedCorner: NowPlayingModel.normalizeCorner(root.corner)
   readonly property string resolvedVisibility: NowPlayingModel.normalizeVisibility(root.visibilityMode)
 
@@ -52,7 +55,7 @@ Item {
 
   readonly property real targetOpacity: NowPlayingModel.cardOpacity({
     enabled: root.enabled,
-    screensaverActive: root.screensaverActive,
+    screensaverActive: root.overlayActive,
     hasTrack: root.hasTrack,
     creditsDelayActive: root._creditsDelayActive,
     isPlaying: root.isPlaying,
@@ -61,9 +64,21 @@ Item {
     visibility: root.resolvedVisibility
   })
 
-  // Mount overlay surfaces only while the screensaver is active and enabled
-  // with a track to display, so zero Wayland surfaces exist during normal use.
-  readonly property bool shouldMount: root.screensaverActive && root.enabled && root.hasTrack
+  // Mount overlay surfaces only while a screensaver or standalone visualizer
+  // is active and enabled with a track to display.
+  readonly property bool shouldMount: root.overlayActive && root.enabled && root.hasTrack
+
+  readonly property var targetScreens: {
+    if (!root.shouldMount) return []
+    if (root.screensaverActive) return Quickshell.screens
+    var wanted = root.visualizerMonitors || []
+    var out = []
+    for (var i = 0; i < Quickshell.screens.length; i++) {
+      var s = Quickshell.screens[i]
+      if (s && wanted.indexOf(s.name) !== -1) out.push(s)
+    }
+    return out
+  }
 
   function _triggerBrightPhase() {
     root._brightPhase = true
@@ -83,12 +98,12 @@ Item {
     }
   }
 
-  onScreensaverActiveChanged: {
-    if (root.screensaverActive) {
+  onOverlayActiveChanged: {
+    if (root.overlayActive) {
       root._pausedConfirming = false
       pauseConfirmTimer.stop()
       root._syncPosition()
-      if (root.resolvedCorner === "bottom-right") {
+      if (root.screensaverActive && root.resolvedCorner === "bottom-right") {
         // Viewer's initial credits popup sits in bottom-right for ~6.5 s.
         root._creditsDelayActive = true
         creditsDelayTimer.restart()
@@ -125,7 +140,7 @@ Item {
   }
 
   onCurrentTrackKeyChanged: {
-    if (!root.screensaverActive) return
+    if (!root.overlayActive) return
     if (root.currentTrackKey !== "" && root.currentTrackKey !== root._lastTrackKey) {
       root._lastTrackKey = root.currentTrackKey
       root._syncPosition()
@@ -134,7 +149,7 @@ Item {
   }
 
   onIsPlayingChanged: {
-    if (!root.screensaverActive) {
+    if (!root.overlayActive) {
       root._wasPlaying = root.isPlaying
       return
     }
@@ -147,7 +162,7 @@ Item {
       root._syncPosition()
       root._triggerBrightPhase()
     } else if (root._wasPlaying) {
-      // Transitioned Playing -> Paused/Stopped while screensaver is active.
+      // Transitioned Playing -> Paused/Stopped while overlay is active.
       var isPaused = root.activePlayer && root.activePlayer.playbackState === MprisPlaybackState.Paused
       if (isPaused && root.hasTrack) {
         root._pausedConfirming = true
@@ -167,7 +182,7 @@ Item {
   }
 
   onResolvedVisibilityChanged: {
-    if (root.screensaverActive && root.isPlaying && root.hasTrack) {
+    if (root.overlayActive && root.isPlaying && root.hasTrack) {
       root._triggerBrightPhase()
     }
   }
@@ -195,7 +210,7 @@ Item {
     repeat: false
     onTriggered: {
       root._creditsDelayActive = false
-      if (root.screensaverActive && root.isPlaying && root.hasTrack) {
+      if (root.overlayActive && root.isPlaying && root.hasTrack) {
         root._triggerBrightPhase()
       }
     }
@@ -211,7 +226,7 @@ Item {
   }
 
   Variants {
-    model: root.shouldMount ? Quickshell.screens : []
+    model: root.targetScreens
 
     PanelWindow {
       id: overlayWindow

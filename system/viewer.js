@@ -59,12 +59,56 @@
     // ── Ambient single-screen visualizer ───────────────────────────────────
     // Stays open on one monitor while the user works on other monitors: does
     // not hide the cursor and does not dismiss on mouse movement or unrelated
-    // input. Press Escape (when focused) or close the window normally to exit.
+    // input. Hovering reveals a subtle close hint; Escape (when focused),
+    // clicking the hint's close button, or closing the window exits cleanly.
     function startVisualizer() {
         frame.src = frameUrl(null);
         document.addEventListener('keydown', (e) => {
             if (e.key === 'Escape') window.close();
         });
+
+        const hoverLayer = document.getElementById('visualizer-hover-layer');
+        const hint = document.getElementById('visualizer-hint');
+        const closeBtn = document.getElementById('visualizer-close-btn');
+        if (!hoverLayer || !hint) return;
+
+        let hideTimer = null;
+        let hintHovered = false;
+
+        const scheduleHide = () => {
+            if (hideTimer) clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => {
+                if (!hintHovered) hint.classList.remove('visible');
+            }, 2500);
+        };
+
+        const showHint = () => {
+            hint.classList.add('visible');
+            scheduleHide();
+        };
+
+        hoverLayer.addEventListener('mouseenter', showHint);
+        hoverLayer.addEventListener('mousemove', showHint);
+        hoverLayer.addEventListener('mouseleave', () => {
+            if (hideTimer) clearTimeout(hideTimer);
+            hideTimer = setTimeout(() => {
+                if (!hintHovered) hint.classList.remove('visible');
+            }, 250);
+        });
+
+        hint.addEventListener('mouseenter', () => {
+            hintHovered = true;
+            if (hideTimer) clearTimeout(hideTimer);
+            hint.classList.add('visible');
+        });
+        hint.addEventListener('mouseleave', () => {
+            hintHovered = false;
+            scheduleHide();
+        });
+
+        if (closeBtn) {
+            closeBtn.addEventListener('click', () => window.close());
+        }
     }
 
     // ── Live audio feed (optional, used by `spectrum`) ────────────────────
