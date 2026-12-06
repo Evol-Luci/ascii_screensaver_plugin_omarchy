@@ -12,7 +12,9 @@
 (function () {
     'use strict';
 
-    const PREVIEW = document.documentElement.dataset.mode === 'preview';
+    const MODE = document.documentElement.dataset.mode || 'screensaver';
+    const PREVIEW = MODE === 'preview';
+    const VISUALIZER = MODE === 'visualizer';
     const params = new URLSearchParams(window.location.search);
     const animPath = params.get('path') || '';
 
@@ -51,7 +53,19 @@
 
     startAudioFeed();
     if (PREVIEW) startPreview();
+    else if (VISUALIZER) startVisualizer();
     else startScreensaver();
+
+    // ── Ambient single-screen visualizer ───────────────────────────────────
+    // Stays open on one monitor while the user works on other monitors: does
+    // not hide the cursor and does not dismiss on mouse movement or unrelated
+    // input. Press Escape (when focused) or close the window normally to exit.
+    function startVisualizer() {
+        frame.src = frameUrl(null);
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') window.close();
+        });
+    }
 
     // ── Live audio feed (optional, used by `spectrum`) ────────────────────
     // Same JSONP pattern as startPreview(): reads a local runtime file and

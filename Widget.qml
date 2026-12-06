@@ -1,13 +1,16 @@
 import QtQuick
+import QtQuick.Layouts
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import "ConfigPaths.js" as ConfigPaths
 
 // Bar widget entry point for ASCII Screensaver.
-// Renders a single WidgetButton that summons the existing FloatingWindow
-// settings panel via the omarchy-shell IPC — no duplicate UI needed.
+// Left-click summons the FloatingWindow settings panel via omarchy-shell IPC;
+// right-click opens a compact PopupCard menu to launch either the full
+// multi-monitor screensaver or a single-monitor ambient Spectrum visualizer.
 //
 // Visibility is driven by two sources in priority order:
 //   1. Our own screensaver-config.json (written by the General page toggle).
@@ -75,20 +78,164 @@ BarWidget {
     bar: root.bar
     // Nerd Font: nf-md-monitor (󱄄, U+F1104) — matches the README's suggested icon.
     text: "\uDB84\uDD04"
-    tooltipText: "ASCII Screensaver — left-click: settings · right-click: start screensaver"
+    tooltipText: "ASCII Screensaver — left-click: settings · right-click: launch menu"
     Accessible.name: "Open ASCII Screensaver settings"
     Accessible.role: Accessible.Button
     Accessible.onPressAction: button.triggerPress(Qt.LeftButton)
     onPressed: function(mouseButton) {
       if (mouseButton === Qt.LeftButton) {
+        contextMenu.open = false
         Quickshell.execDetached([
           "omarchy-shell", "shell", "summon",
           "io.github.evol-luci.ascii-screensaver", "{}"
         ])
       } else if (mouseButton === Qt.RightButton) {
-        Quickshell.execDetached([
-          "bash", root.pluginDir + "/bin/ascii-screensaver-launch", "all"
-        ])
+        contextMenu.open = !contextMenu.open
+      }
+    }
+  }
+
+  PopupCard {
+    id: contextMenu
+    anchorItem: button
+    bar: root.bar
+    triggerMode: "click"
+    padding: Style.spacing.sm
+    contentWidth: contextMenu.fittedContentWidth(Style.space(240))
+    contentHeight: contextMenu.fittedContentHeight(menuColumn.implicitHeight)
+
+    ColumnLayout {
+      id: menuColumn
+      anchors.left: parent.left
+      anchors.right: parent.right
+      spacing: Style.spacing.xs
+
+      // Option 1: Full screensaver across all monitors
+      Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: screensaverRow.implicitHeight + Style.spacing.sm * 2
+        radius: Style.cornerRadius
+        color: screensaverMouse.containsMouse ? Commons.Color.menu.selectedBackground : "transparent"
+
+        RowLayout {
+          id: screensaverRow
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.leftMargin: Style.spacing.md
+          anchors.rightMargin: Style.spacing.md
+          spacing: Style.spacing.md
+
+          Text {
+            text: "\uDB84\uDD04"
+            color: screensaverMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.accent
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+          }
+
+          ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            Text {
+              Layout.fillWidth: true
+              text: "Screensaver"
+              textFormat: Text.PlainText
+              color: screensaverMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.foreground
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
+
+            Text {
+              Layout.fillWidth: true
+              text: "All screens"
+              textFormat: Text.PlainText
+              color: screensaverMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.muted
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
+          }
+        }
+
+        MouseArea {
+          id: screensaverMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: {
+            contextMenu.open = false
+            Quickshell.execDetached([
+              "bash", root.pluginDir + "/bin/ascii-screensaver-launch", "all"
+            ])
+          }
+        }
+      }
+
+      // Option 2: Ambient Spectrum visualizer on this monitor only
+      Rectangle {
+        Layout.fillWidth: true
+        implicitHeight: visualizerRow.implicitHeight + Style.spacing.sm * 2
+        radius: Style.cornerRadius
+        color: visualizerMouse.containsMouse ? Commons.Color.menu.selectedBackground : "transparent"
+
+        RowLayout {
+          id: visualizerRow
+          anchors.left: parent.left
+          anchors.right: parent.right
+          anchors.verticalCenter: parent.verticalCenter
+          anchors.leftMargin: Style.spacing.md
+          anchors.rightMargin: Style.spacing.md
+          spacing: Style.spacing.md
+
+          Text {
+            text: "\uDB80\uDF88"
+            color: visualizerMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.accent
+            font.family: Style.font.family
+            font.pixelSize: Style.font.body
+          }
+
+          ColumnLayout {
+            Layout.fillWidth: true
+            spacing: 0
+
+            Text {
+              Layout.fillWidth: true
+              text: "Visualizer"
+              textFormat: Text.PlainText
+              color: visualizerMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.foreground
+              font.family: Style.font.family
+              font.pixelSize: Style.font.body
+              elide: Text.ElideRight
+            }
+
+            Text {
+              Layout.fillWidth: true
+              text: "This screen only · Esc to close"
+              textFormat: Text.PlainText
+              color: visualizerMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.muted
+              font.family: Style.font.family
+              font.pixelSize: Style.font.caption
+              elide: Text.ElideRight
+            }
+          }
+        }
+
+        MouseArea {
+          id: visualizerMouse
+          anchors.fill: parent
+          hoverEnabled: true
+          cursorShape: Qt.PointingHandCursor
+          onClicked: {
+            var monitorName = contextMenu.popupScreen && contextMenu.popupScreen.name
+              ? String(contextMenu.popupScreen.name) : ""
+            contextMenu.open = false
+            var argv = ["bash", root.pluginDir + "/bin/ascii-screensaver-visualizer"]
+            if (monitorName !== "") argv.push(monitorName)
+            Quickshell.execDetached(argv)
+          }
+        }
       }
     }
   }

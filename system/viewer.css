@@ -7,6 +7,9 @@ body {
     cursor: none;
     font-family: 'JetBrains Mono', 'Courier New', monospace;
 }
+html[data-mode="visualizer"] body {
+    cursor: default;
+}
 #anim-frame {
     position: absolute;
     top: 0; left: 0;

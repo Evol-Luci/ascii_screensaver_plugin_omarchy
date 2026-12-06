@@ -1,0 +1,111 @@
+#!/bin/bash
+
+# ASCII Screensaver — Standalone Single-Monitor Spectrum Visualizer
+#
+# Usage: ascii-screensaver-visualizer [monitor-name]
+#
+# Opens the built-in Spectrum audio visualizer on the active (or specified)
+# monitor as a normal ambient window that stays open while you work on other
+# monitors: does not hide the cursor, does not dismiss on mouse movement, and
+# uses system/visualizer.html so Service.qml never mistakes it for a screensaver.
+
+set -uo pipefail
+
+PLUGIN_ROOT="$(cd "$(dirname "$(readlink -f "$0")")/.." && pwd)"
+TARGET_MONITOR="${1:-}"
+
+export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}"
+export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
+
+ANIM_HTML="${PLUGIN_ROOT}/animations/spectrum/index.html"
+VISUALIZER_HTML="${PLUGIN_ROOT}/system/visualizer.html"
+if [[ ! -f "$ANIM_HTML" || ! -f "$VISUALIZER_HTML" ]]; then
+  echo "ascii-screensaver-visualizer: spectrum animation files missing" >&2
+  exit 1
+fi
+
+find_browser() {
+  local candidate
+  for candidate in chromium google-chrome-stable google-chrome; do
+    if command -v "$candidate" &>/dev/null; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+BROWSER="$(find_browser || true)"
+if [[ -z "$BROWSER" ]]; then
+  echo "ascii-screensaver-visualizer: no supported browser found (tried chromium, google-chrome-stable, google-chrome)" >&2
+  exit 1
+fi
+
+# Read user's saved spectrum params if present.
+USER_CONFIG="${XDG_CONFIG_HOME:-$HOME/.config}/ascii-screensaver/screensaver-config.json"
+if [[ -f "$USER_CONFIG" ]]; then
+  CONFIG_FILE="$USER_CONFIG"
+else
+  CONFIG_FILE="${PLUGIN_ROOT}/screensaver-config.json"
+fi
+
+ANIM_PARAMS=""
+if [[ -f "$CONFIG_FILE" ]] && command -v jq &>/dev/null; then
+  ANIM_PARAMS=$(jq -r '
+    (.animations[]? | select(.name == "spectrum") | .params // {})
+    | to_entries
+    | map("\(.key)=\(.value | @uri)")
+    | join("&")
+  ' "$CONFIG_FILE" 2>/dev/null)
+fi
+
+RUN_DIR="${XDG_RUNTIME_DIR}/ascii-screensaver"
+mkdir -p "$RUN_DIR"
+USER_DATA_DIR="$(mktemp -d "${RUN_DIR}/visualizer-XXXXXXXX")"
+AUDIO_STATE_FILE="${RUN_DIR}/audio-state.js"
+
+HTML_URL="file://${VISUALIZER_HTML}?anim=spectrum&path=file://${ANIM_HTML}&audioState=${AUDIO_STATE_FILE}"
+[[ -n "$ANIM_PARAMS" ]] && HTML_URL="${HTML_URL}&${ANIM_PARAMS}"
+
+# Focus the requested monitor (if provided and valid) so the window maps there.
+if [[ -n "$TARGET_MONITOR" && "$TARGET_MONITOR" =~ ^[A-Za-z0-9._-]+$ ]]; then
+  hyprctl dispatch "hl.dsp.focus({ monitor = \"${TARGET_MONITOR}\" })" >/dev/null 2>&1 \
+    || hyprctl dispatch focusmonitor "$TARGET_MONITOR" >/dev/null 2>&1 || true
+fi
+
+AUDIO_FEED_PID=""
+cleanup() {
+  if [[ -n "$AUDIO_FEED_PID" ]]; then
+    kill "$AUDIO_FEED_PID" 2>/dev/null || true
+  fi
+  rm -rf "$USER_DATA_DIR" 2>/dev/null || true
+  exit 0
+}
+trap cleanup SIGINT SIGTERM SIGHUP SIGQUIT
+
+if [[ -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
+  if ! pgrep -f "ascii-screensaver-audio-feed" >/dev/null 2>&1; then
+    "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
+    AUDIO_FEED_PID=$!
+  fi
+fi
+
+"$BROWSER" \
+  --user-data-dir="$USER_DATA_DIR" \
+  --ozone-platform=wayland \
+  --app="$HTML_URL" \
+  --start-fullscreen \
+  --no-first-run \
+  --no-default-browser-check \
+  --disable-extensions \
+  --disable-background-networking \
+  --disable-sync \
+  --disable-translate \
+  --disable-dev-shm-usage \
+  --proxy-server="127.0.0.1:9" \
+  --proxy-bypass-list="fonts.googleapis.com;fonts.gstatic.com;<-loopback>" \
+  --force-webrtc-ip-handling-policy=disable_non_proxied_udp \
+  --background-color=000000 \
+  2>>"${RUN_DIR}/chromium-errors.log"
+
+cleanup
