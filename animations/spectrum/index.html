@@ -36,9 +36,22 @@
 
   const STYLES = ['bars', 'mirror', 'wave', 'radial'];
   const rawStyle = (params.get('style') || 'random').toLowerCase();
-  const activeStyle = STYLES.includes(rawStyle)
-    ? rawStyle
-    : STYLES[Math.floor(Math.random() * STYLES.length)];
+  function pickRandomStyle() {
+    const seedStr = params.get('startAt');
+    if (seedStr) {
+      // Every monitor in a multi-monitor launch receives the same startAt
+      // timestamp; hashing it keeps all monitors on the exact same style
+      // while still varying across launches.
+      let h = 2166136261;
+      for (let i = 0; i < seedStr.length; i++) {
+        h ^= seedStr.charCodeAt(i);
+        h = Math.imul(h, 16777619);
+      }
+      return STYLES[(h >>> 0) % STYLES.length];
+    }
+    return STYLES[Math.floor(Math.random() * STYLES.length)];
+  }
+  const activeStyle = STYLES.includes(rawStyle) ? rawStyle : pickRandomStyle();
 
   const PALETTES = {
     neon: {
