@@ -1781,5 +1781,66 @@
         "integer": false
       }
     }
+  },
+  "spectrum": {
+    "title": "Spectrum",
+    "hint": "A live ASCII audio visualizer driven by system audio over PipeWire: classic rising equalizer bars with peak caps, a mirrored horizon, layered waveform ribbons, or a circular starburst. Only joins screensaver playback when audio is playing (always or in weighted rotation); falls back to a smooth demo beat during silent previews.",
+    "params": {
+      "style": {
+        "type": "select",
+        "value": "random",
+        "options": [
+          "random",
+          "bars",
+          "mirror",
+          "wave",
+          "radial"
+        ]
+      },
+      "palette": {
+        "type": "select",
+        "value": "neon",
+        "options": [
+          "neon",
+          "emerald",
+          "amber",
+          "sunset",
+          "ocean",
+          "mono"
+        ]
+      },
+      "speed": {
+        "type": "range",
+        "min": 0.2,
+        "max": 4.0,
+        "step": 0.1,
+        "value": 1.0,
+        "integer": false
+      },
+      "sensitivity": {
+        "type": "range",
+        "min": 0.3,
+        "max": 3.0,
+        "step": 0.1,
+        "value": 1.2,
+        "integer": false
+      },
+      "bars": {
+        "type": "range",
+        "min": 16,
+        "max": 64,
+        "step": 4,
+        "value": 32,
+        "integer": true
+      },
+      "peaks": {
+        "type": "range",
+        "min": 0.0,
+        "max": 1.0,
+        "step": 0.05,
+        "value": 0.7,
+        "integer": false
+      }
+    }
   }
 }

@@ -194,6 +194,14 @@ var OVERRIDES = {
   },
   sandmandala: {
     speed: "How quickly the monks lay down new sand."
+  },
+  spectrum: {
+    style: "Visualizer style: rising equalizer bars, mirrored horizon, flowing waveform ribbons, circular radial burst — or a different one each launch.",
+    palette: "Colour gradient from low bass frequencies to bright highs.",
+    speed: "How snappily the bars and waveforms react to changes in the audio.",
+    sensitivity: "Input gain multiplier. Raise for quiet music; lower if bars pin at the top.",
+    bars: "Number of frequency bands across the spectrum.",
+    peaks: "How long peak caps hover before falling. 0 hides peak caps."
   }
 };
 

@@ -19,7 +19,7 @@
     // Params addressed to this page rather than to the animation. Everything
     // else in the URL is the animation's own settings and is passed through.
     const VIEWER_KEYS = new Set([
-        'anim', 'path', 'state', 'screensaver',
+        'anim', 'path', 'state', 'audioState', 'screensaver',
         'meta_title', 'meta_description', 'meta_author',
     ]);
 
@@ -49,8 +49,47 @@
         return;
     }
 
+    startAudioFeed();
     if (PREVIEW) startPreview();
     else startScreensaver();
+
+    // ── Live audio feed (optional, used by `spectrum`) ────────────────────
+    // Same JSONP pattern as startPreview(): reads a local runtime file and
+    // posts the normalized FFT bands into the sandboxed iframe via postMessage
+    // so the iframe never needs file access or network permissions.
+    function startAudioFeed() {
+        const audioPath = params.get('audioState') || '';
+        if (!audioPath) return;
+        if (!audioPath.startsWith('/') || audioPath.includes('..')
+                || !audioPath.endsWith('/ascii-screensaver/audio-state.js')) {
+            console.error('[viewer] invalid audioState path:', audioPath);
+            return;
+        }
+
+        window.__audioUpdate = (data) => {
+            if (!data || typeof data !== 'object') return;
+            if (!frame.contentWindow) return;
+            frame.contentWindow.postMessage({
+                type: 'audio',
+                active: !!data.active,
+                ts: Number(data.ts) || 0,
+                level: Number(data.level) || 0,
+                bands: Array.isArray(data.bands) ? data.bands : [],
+            }, '*');
+        };
+
+        let pending = null;
+        const pollAudio = () => {
+            if (pending) pending.remove();
+            const tag = document.createElement('script');
+            tag.src = 'file://' + audioPath + '?t=' + Date.now();
+            tag.onerror = () => {};
+            document.head.appendChild(tag);
+            pending = tag;
+        };
+        pollAudio();
+        setInterval(pollAudio, 35);
+    }
 
     // ── Screensaver ────────────────────────────────────────────────────────
     function startScreensaver() {
@@ -64,9 +103,21 @@
             window.close();
         };
 
+        const IGNORED_DISMISS_KEYS = new Set([
+            'MediaPlayPause', 'MediaPlay', 'MediaPause', 'MediaStop',
+            'MediaTrackNext', 'MediaTrackPrevious',
+            'AudioVolumeUp', 'AudioVolumeDown', 'AudioVolumeMute',
+            'XF86AudioPlay', 'XF86AudioPause', 'XF86AudioStop',
+            'XF86AudioNext', 'XF86AudioPrev',
+            'XF86AudioRaiseVolume', 'XF86AudioLowerVolume', 'XF86AudioMute',
+        ]);
+
         const shield = document.getElementById('dismiss-shield');
         shield.addEventListener('mousedown', dismiss);
-        document.addEventListener('keydown', dismiss);
+        document.addEventListener('keydown', (e) => {
+            if (IGNORED_DISMISS_KEYS.has(e.key)) return;
+            dismiss();
+        });
 
         let lastX = -1, lastY = -1, moveCount = 0;
         shield.addEventListener('mousemove', (e) => {

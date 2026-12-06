@@ -23,6 +23,10 @@ ColumnLayout {
   property int lockDelaySeconds: 300
   property bool barIconEnabled: true
   property string mediaStayAwake: "video"
+  property string spectrumAudioMode: "rotation"
+  property bool nowPlayingEnabled: true
+  property string nowPlayingCorner: "bottom-left"
+  property string nowPlayingVisibility: "dim"
 
   // Deliberately not named modeChanged/selectedAnimationChanged: QML
   // already generates those for the properties above, and redeclaring
@@ -35,6 +39,10 @@ ColumnLayout {
   signal previewRequested()
   signal barIconToggled(bool value)
   signal mediaStayAwakeSelected(string value)
+  signal spectrumAudioModeSelected(string value)
+  signal nowPlayingToggled(bool value)
+  signal nowPlayingCornerSelected(string value)
+  signal nowPlayingVisibilitySelected(string value)
 
   // Clipboard operation state — one per button, kept simple.
   property string menuCopyStatus: ""   // "", "copied", "error"
@@ -125,6 +133,15 @@ ColumnLayout {
     onChanged: function (v) { root.mediaStayAwakeSelected(v) }
   }
 
+  LabeledDropdown {
+    Layout.fillWidth: true
+    label: "Spectrum audio trigger"
+    description: "How the built-in Spectrum music visualizer behaves when audio is playing (it is never auto-picked when silent). rotation: joins the weighted random pool. always: plays Spectrum whenever audio is playing. Also editable on Spectrum's page."
+    value: root.spectrumAudioMode
+    options: ["rotation", "always"]
+    onChanged: function (v) { root.spectrumAudioModeSelected(v) }
+  }
+
   Text {
     Layout.fillWidth: true
     visible: root.lockDelaySeconds <= root.screensaverDelaySeconds
@@ -133,6 +150,38 @@ ColumnLayout {
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
     wrapMode: Text.WordWrap
+  }
+
+  PanelSeparator { Layout.fillWidth: true }
+
+  PanelSectionHeader { text: "Now Playing" }
+
+  Toggle {
+    Layout.fillWidth: true
+    label: "Show Now Playing card"
+    description: "Display track title, artist, album art, and playback progress over the running screensaver when music is playing. Media and volume keys pass through without dismissing."
+    checked: root.nowPlayingEnabled
+    onClicked: root.nowPlayingToggled(!root.nowPlayingEnabled)
+  }
+
+  LabeledDropdown {
+    Layout.fillWidth: true
+    visible: root.nowPlayingEnabled
+    label: "Now Playing corner"
+    description: "Which corner of each screensaver monitor displays the Now Playing card."
+    value: root.nowPlayingCorner
+    options: ["bottom-left", "bottom-right", "top-left", "top-right"]
+    onChanged: function (v) { root.nowPlayingCornerSelected(v) }
+  }
+
+  LabeledDropdown {
+    Layout.fillWidth: true
+    visible: root.nowPlayingEnabled
+    label: "Now Playing visibility"
+    description: "dim: full brightness for 5s on start or track change, then dims softly. autohide: fades out after 6s between track changes. always: full brightness while playing."
+    value: root.nowPlayingVisibility
+    options: ["dim", "autohide", "always"]
+    onChanged: function (v) { root.nowPlayingVisibilitySelected(v) }
   }
 
   PanelSeparator { Layout.fillWidth: true }

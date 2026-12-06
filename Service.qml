@@ -48,6 +48,11 @@ Item {
   readonly property bool videoPlaying: playingPlayers().some(p => root.isVideoPlayer(p))
   readonly property bool mediaInhibit: mediaStayAwake === "all" ? mediaPlaying
     : mediaStayAwake === "video" ? videoPlaying : false
+  readonly property bool nowPlayingEnabled: ourConfig.nowPlayingEnabled !== false
+  readonly property string nowPlayingCorner: ["bottom-left", "bottom-right", "top-left", "top-right"].indexOf(ourConfig.nowPlayingCorner) >= 0
+    ? ourConfig.nowPlayingCorner : "bottom-left"
+  readonly property string nowPlayingVisibility: ["dim", "autohide", "always"].indexOf(ourConfig.nowPlayingVisibility) >= 0
+    ? ourConfig.nowPlayingVisibility : "dim"
 
   function playingPlayers() {
     const out = []
@@ -260,6 +265,9 @@ Item {
       mediaPlaying: root.mediaPlaying,
       videoPlaying: root.videoPlaying,
       mediaInhibit: root.mediaInhibit,
+      nowPlayingEnabled: root.nowPlayingEnabled,
+      nowPlayingCorner: root.nowPlayingCorner,
+      nowPlayingVisibility: root.nowPlayingVisibility,
       stayAwakeStateLoaded: root.stayAwakeStateLoaded,
       stayAwakeStatePath: root.stayAwakeStatePath,
       idle: idleMonitor.isIdle,
@@ -448,6 +456,15 @@ Item {
     var userConfigDir = ConfigPaths.userConfigPath().replace(/\/[^/]+$/, "")
     ensureUserConfigDir.command = ["mkdir", "-p", userConfigDir]
     ensureUserConfigDir.running = true
+  }
+
+  NowPlayingOverlay {
+    id: nowPlayingOverlay
+    screensaverActive: root.screensaverWindowCount > 0
+    enabled: root.nowPlayingEnabled
+    corner: root.nowPlayingCorner
+    visibilityMode: root.nowPlayingVisibility
+    isVideoPlayerFn: function(p) { return root.isVideoPlayer(p) }
   }
 
   IpcHandler {

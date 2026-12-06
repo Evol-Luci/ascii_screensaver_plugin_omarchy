@@ -384,6 +384,19 @@
         "growthRate": 1.0,
         "poolGlow": 1.0
       }
+    },
+    {
+      "name": "spectrum",
+      "enabled": true,
+      "weight": 9,
+      "params": {
+        "style": "random",
+        "palette": "neon",
+        "speed": 1.0,
+        "sensitivity": 1.2,
+        "bars": 32,
+        "peaks": 0.7
+      }
     }
   ]
 }

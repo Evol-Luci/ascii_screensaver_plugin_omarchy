@@ -34,6 +34,7 @@ Item {
 
   readonly property string runDir: Quickshell.env("XDG_RUNTIME_DIR") + "/ascii-screensaver"
   readonly property string stateFile: root.runDir + "/preview-state.js"
+  readonly property string audioStateFile: root.runDir + "/audio-state.js"
   // Chromium derives the window's app_id from the page path (see
   // bin/ascii-screensaver-preview), which is how the window is found again.
   readonly property string appId: "chrome-_" + root.pluginDir.replace(/\//g, "_") + "_system_preview.html-Default"
@@ -75,6 +76,7 @@ Item {
   }
 
   function stop() {
+    if (audioFeedProcess.running) audioFeedProcess.running = false
     if (!previewProcess.running) return
     root._stopRequested = true
     previewProcess.running = false
@@ -91,11 +93,19 @@ Item {
     if (!root.shouldRun) return
     root._lastStateText = ""
     root.writeState()
-    previewProcess.command = [
+    var argv = [
       "bash", root.pluginDir + "/bin/ascii-screensaver-preview",
       root._launchedAnimation, root.stateFile,
       String(Math.round(root.slot.width)), String(Math.round(root.slot.height))
     ]
+    if (root._launchedAnimation === "spectrum") {
+      argv.push(root.audioStateFile)
+      audioFeedProcess.command = [root.pluginDir + "/bin/ascii-screensaver-audio-feed", root.audioStateFile]
+      audioFeedProcess.running = true
+    } else if (audioFeedProcess.running) {
+      audioFeedProcess.running = false
+    }
+    previewProcess.command = argv
     previewProcess.running = true
   }
 
@@ -154,10 +164,16 @@ Item {
   }
 
   Process {
+    id: audioFeedProcess
+    running: false
+  }
+
+  Process {
     id: previewProcess
     running: false
     onRunningChanged: {
       if (running) return
+      if (audioFeedProcess.running) audioFeedProcess.running = false
       if (root._stopRequested) {
         // We stopped it (panel closed, animation switched): start again if
         // the preview is still wanted.
@@ -189,6 +205,7 @@ Item {
   }
 
   Component.onDestruction: {
+    if (audioFeedProcess.running) audioFeedProcess.running = false
     if (previewProcess.running) Quickshell.execDetached(["pkill", "-f", "--", root.orphanPattern])
   }
 }

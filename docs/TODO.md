@@ -53,41 +53,36 @@ until you set your own.
 
 ---
 
-## 4. Now Playing Over the Screensaver
+## 4. Now Playing Over the Screensaver (In Progress on `nightly`)
 
-> Captured: 2026-09-26.
+> Captured: 2026-09-26; design finalized: 2026-12-05 (`docs/specs/2026-12-05-now-playing-and-spectrum-design.md`).
 
 **Goal:** When music is playing and the screensaver starts (by default only *video*
-holds it off — see `mediaStayAwake`), show what's playing, and let media keys control
-it without waking the screen.
+holds it off — see `mediaStayAwake`), show what's playing in a native Omarchy-themed
+Quickshell layer-shell overlay, and let media keys control playback without waking the screen.
 
-### Requirements
+- Corner configurable on General page (`bottom-left` default, `bottom-right`, `top-left`, `top-right`), shown on every screensaver monitor.
+- General-page enable toggle + visibility mode (`dim` default after 5 s, `autohide` after 6 s, `always`).
+- Display-only (`mask: Region {}`, no keyboard focus), showing album art (`file://` and `https://` only + icon fallback), track title, artist, progress bar, and play/pause status.
+- Paused state shows briefly (~5 s) then fades out until resumed; stopped hides immediately.
+- `viewer.js` ignores media and volume keys in its dismiss handler.
 
-- A small **now-playing card** over the running screensaver: track title, artist,
-  album art (MPRIS `mpris:artUrl`), a progress bar, and play/pause state. Unobtrusive —
-  a corner card in the same style as the viewer's info panel, fading in on track change
-  and dimming otherwise.
-- **Media keys don't dismiss the screensaver.** Play/Pause, Next, Previous and Stop
-  (XF86AudioPlay/Pause/Next/Prev/Stop, and ideally volume keys) pass through to the
-  player and just update the card. Any other key or mouse movement still dismisses.
-- Works on every monitor the screensaver runs on (or only the focused one — decide).
-- A General-page toggle to turn the card off.
+---
 
-### Design notes / open questions
+## 5. Built-in `spectrum` ASCII Audio Visualizer (In Progress on `nightly`)
 
-- **Where the card lives.** The screensaver is a fullscreen Chromium window, so either:
-  (a) a Quickshell layer-shell panel (`WlrLayershell`, overlay layer) from the plugin,
-  drawn above Chromium — native QML, reads `Quickshell.Services.Mpris` directly; or
-  (b) inside `system/viewer.js`, fed track info by the plugin. (a) is likely simpler and
-  keeps the viewer sandbox untouched; check Hyprland stacks an overlay layer above a
-  fullscreen window.
-- **Media keys.** Today `viewer.js` dismisses on any `keydown`. Omarchy's media keys are
-  Hyprland binds, so Hyprland may consume them before Chromium sees them — verify. If
-  they do reach the page, `viewer.js` should ignore `MediaPlayPause`, `MediaTrackNext`,
-  `MediaTrackPrevious`, `MediaStop` (and `AudioVolume*`) in its dismiss handler. The
-  Service's idle logic must also not treat them as "activity" that cancels the cycle.
-- MPRIS already exposes everything needed (`trackTitle`, `trackArtist`, `trackAlbum`,
-  `trackArtUrl`, `position`, `length`, `playbackState`) — see `Service.qml`'s media code.
+> Designed: 2026-12-05 (`docs/specs/2026-12-05-now-playing-and-spectrum-design.md`).
+
+**Goal:** Ship a built-in music/audio visualizer (`animations/spectrum/index.html`) with
+full library parity (styles: `random`, `bars`, `mirror`, `wave`, `radial`; palettes; speed;
+sensitivity; bars; peaks) driven by stock PipeWire (`parec`) + stdlib Python FFT via JSONP
+→ `postMessage` into the sandboxed viewer iframe (with synthetic demo fallback during silent preview).
+
+- Two audio-trigger modes (exposed on both Spectrum's page and General page):
+  - **Rotation when audio plays** (default): joins the weighted random pool when audio is playing.
+  - **Always when audio plays**: plays Spectrum whenever audio is playing at screensaver launch.
+- Never picked automatically when silent; strictly downstream of `mediaStayAwake` so video
+  playback still holds off the screensaver.
 
 ---
 
@@ -96,5 +91,5 @@ it without waking the screen.
 - `README.md` — user guide, including "Building Your Own Animation"
 - [animations repo `CONTRIBUTING.md`](https://github.com/Evol-Luci/ascii-screensaver-animations/blob/main/CONTRIBUTING.md) — full authoring and submission rules
 - `AGENTS.md` — architecture notes and debugging lessons for anyone working on the code
-- `docs/specs/`, `docs/plans/`, `docs/superpowers/` — the original design specs and implementation plans (historical; each notes its status at the top)
+- `docs/specs/`, `docs/plans/`, `docs/superpowers/` — design specs and implementation plans
 - `MIGRATION.md` — moving from the old AUR package / `install.sh`

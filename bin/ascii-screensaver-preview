@@ -19,6 +19,7 @@ ANIMATION="${1:?animation name required}"
 STATE_FILE="${2:?state file required}"
 WIDTH="${3:-480}"
 HEIGHT="${4:-270}"
+AUDIO_STATE_FILE="${5:-}"
 
 if [[ ! "$ANIMATION" =~ ^[A-Za-z0-9_-]+$ ]]; then
   echo "ascii-screensaver-preview: invalid animation name '${ANIMATION}'" >&2
@@ -86,6 +87,9 @@ RUN_DIR="${XDG_RUNTIME_DIR}/ascii-screensaver"
 mkdir -p "$RUN_DIR"
 
 URL="file://${PREVIEW_HTML}?anim=${ANIMATION}&path=file://${ANIM_HTML}&state=${STATE_FILE}"
+if [[ -n "$AUDIO_STATE_FILE" ]]; then
+  URL="${URL}&audioState=${AUDIO_STATE_FILE}"
+fi
 
 # Same lockdown as the real screensaver (see ascii-screensaver-cmd): no
 # network, no file access beyond the pages themselves.

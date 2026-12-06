@@ -15,6 +15,7 @@ ColumnLayout {
   property var entry: ({})
   property bool randomMode: true
   property bool isUserInstalled: false
+  property string spectrumAudioMode: "rotation"
 
   signal uninstallRequested()
 
@@ -25,6 +26,7 @@ ColumnLayout {
   signal weightChanged(int weight)
   signal paramEdited(string paramName, var value)
   signal previewRequested()
+  signal spectrumAudioModeSelected(string value)
 
   spacing: Style.spacing.xl
 
@@ -94,18 +96,32 @@ ColumnLayout {
   Toggle {
     Layout.fillWidth: true
     label: "Enabled"
-    description: root.randomMode
-      ? "Allow this animation to be picked when the screensaver starts."
-      : "Only matters in random mode. Single mode always plays the animation chosen under General."
+    description: root.animationName === "spectrum"
+      ? "Allow Spectrum to launch when music or audio is playing. It is never picked automatically when silent."
+      : (root.randomMode
+        ? "Allow this animation to be picked when the screensaver starts."
+        : "Only matters in random mode. Single mode always plays the animation chosen under General.")
     checked: root.entry && root.entry.enabled !== false
     onClicked: root.enabledToggled(!(root.entry && root.entry.enabled !== false))
   }
 
+  LabeledDropdown {
+    Layout.fillWidth: true
+    visible: root.animationName === "spectrum"
+    label: "Audio trigger mode"
+    description: "rotation: joins the weighted random pool when audio is playing. always: overrides rotation and plays Spectrum whenever audio is playing. Also mirrored under General."
+    value: root.spectrumAudioMode
+    options: ["rotation", "always"]
+    onChanged: function (v) { root.spectrumAudioModeSelected(v) }
+  }
+
   LabeledSlider {
     Layout.fillWidth: true
-    visible: root.randomMode
+    visible: root.randomMode && !(root.animationName === "spectrum" && root.spectrumAudioMode === "always")
     label: "Random weight"
-    description: "How likely this animation is compared to the others. A weight of 0 means it is never picked; doubling the weight roughly doubles how often it appears."
+    description: root.animationName === "spectrum"
+      ? "How likely Spectrum is compared to other animations when audio is playing in rotation mode. A weight of 0 means it is never picked."
+      : "How likely this animation is compared to the others. A weight of 0 means it is never picked; doubling the weight roughly doubles how often it appears."
     value: root.entry && root.entry.weight !== undefined ? root.entry.weight : 0
     minimum: 0
     maximum: 20

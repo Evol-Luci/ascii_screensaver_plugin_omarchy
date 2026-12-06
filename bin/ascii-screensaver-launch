@@ -41,6 +41,25 @@ REQUESTED_ANIMATION="${2:-}"
 
 USER_ANIMATIONS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/ascii-screensaver/animations"
 
+is_audio_playing() {
+  # Check MPRIS playback state via our service first (fast, covers music apps
+  # and browser music tabs), then fall back to PipeWire uncorked sink-inputs
+  # so non-MPRIS audio streams also trigger Spectrum.
+  if command -v omarchy-shell &>/dev/null && command -v jq &>/dev/null; then
+    local mpris_playing
+    mpris_playing=$(omarchy-shell idle status 2>/dev/null | jq -r '.mediaPlaying // false' 2>/dev/null || echo "false")
+    if [[ "$mpris_playing" == "true" ]]; then
+      return 0
+    fi
+  fi
+  if command -v pactl &>/dev/null; then
+    if pactl list sink-inputs 2>/dev/null | grep -qi "Corked: no"; then
+      return 0
+    fi
+  fi
+  return 1
+}
+
 if [[ -n "$REQUESTED_ANIMATION" ]]; then
   if [[ ! -f "${PLUGIN_ROOT}/animations/${REQUESTED_ANIMATION}/index.html" ]] && [[ ! -f "${USER_ANIMATIONS_DIR}/${REQUESTED_ANIMATION}/index.html" ]]; then
     echo "ascii-screensaver-launch: unknown animation '${REQUESTED_ANIMATION}'" >&2
@@ -50,21 +69,50 @@ if [[ -n "$REQUESTED_ANIMATION" ]]; then
 elif [[ ! -f "$CONFIG_FILE" ]] || ! command -v jq &>/dev/null; then
   ANIMATION="terrarium"
 else
-  ENABLED=$(jq -r '.enabled // true' "$CONFIG_FILE")
+  ENABLED=$(jq -r 'if .enabled == false then "false" else "true" end' "$CONFIG_FILE")
   if [[ "$ENABLED" == "false" && "$FORCE" != "force" ]]; then
     exit 0
   fi
 
+  AUDIO_PLAYING=0
+  if is_audio_playing; then
+    AUDIO_PLAYING=1
+  fi
+
+  SPECTRUM_AUDIO_MODE=$(jq -r '.spectrumAudioMode // "rotation"' "$CONFIG_FILE")
+  SPECTRUM_REMOVED=$(jq -r '(.removedBuiltins // []) | index("spectrum") != null' "$CONFIG_FILE")
+  SPECTRUM_HAS_ENTRY=$(jq -r 'any(.animations[]?; .name == "spectrum")' "$CONFIG_FILE")
+  SPECTRUM_ENABLED=$(jq -r '
+    ([.animations[]? | select(.name == "spectrum")][0]) as $e
+    | if $e == null or ($e.enabled == null) then true else $e.enabled end
+  ' "$CONFIG_FILE")
+
   MODE=$(jq -r '.mode // "random"' "$CONFIG_FILE")
-  if [[ "$MODE" == "single" ]]; then
+  if [[ "$AUDIO_PLAYING" -eq 1 && "$SPECTRUM_AUDIO_MODE" == "always" && "$SPECTRUM_ENABLED" == "true" && "$SPECTRUM_REMOVED" != "true" ]] \
+      && [[ -f "${PLUGIN_ROOT}/animations/spectrum/index.html" ]]; then
+    ANIMATION="spectrum"
+  elif [[ "$MODE" == "single" ]]; then
     ANIMATION=$(jq -r '.selectedAnimation // "terrarium"' "$CONFIG_FILE")
+    # Never auto-pick spectrum when silent.
+    if [[ "$ANIMATION" == "spectrum" && "$AUDIO_PLAYING" -eq 0 ]]; then
+      ANIMATION="terrarium"
+    fi
   else
-    mapfile -t ROWS < <(jq -r '
+    mapfile -t ROWS < <(jq -r --argjson audio "$AUDIO_PLAYING" '
       .animations[]
-      | select((.enabled // true) and ((.weight // 0) > 0))
+      | select((.enabled != false) and ((.weight // 0) > 0))
+      | select($audio == 1 or .name != "spectrum")
       | [.name, (.weight | floor)]
       | @tsv
     ' "$CONFIG_FILE")
+
+    # Existing user configs created before `spectrum` existed won't have a
+    # spectrum entry yet; include it with default weight 9 when audio plays
+    # unless the user explicitly uninstalled or disabled it.
+    if [[ "$AUDIO_PLAYING" -eq 1 && "$SPECTRUM_HAS_ENTRY" != "true" && "$SPECTRUM_REMOVED" != "true" ]] \
+        && [[ -f "${PLUGIN_ROOT}/animations/spectrum/index.html" ]]; then
+      ROWS+=($'spectrum\t9')
+    fi
 
     if [[ ${#ROWS[@]} -eq 0 ]]; then
       ANIMATION="terrarium"

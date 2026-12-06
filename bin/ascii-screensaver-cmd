@@ -118,10 +118,18 @@ if command -v jq &>/dev/null; then
   [[ -n "$META_PARAMS" ]] && HTML_URL="${HTML_URL}&${META_PARAMS}"
 fi
 
+AUDIO_FEED_PID=""
+
 exit_screensaver() {
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null \
     || hyprctl keyword cursor:invisible false &>/dev/null || true
+  if [[ -n "$AUDIO_FEED_PID" ]]; then
+    kill "$AUDIO_FEED_PID" 2>/dev/null || true
+  fi
   pkill -f "animations/${ANIMATION}/index.html" 2>/dev/null
+  if [[ "$ANIMATION" == "spectrum" ]]; then
+    pkill -f "ascii-screensaver-audio-feed" 2>/dev/null || true
+  fi
   exit 0
 }
 
@@ -134,6 +142,15 @@ RUN_DIR="${XDG_RUNTIME_DIR}/ascii-screensaver"
 mkdir -p "$RUN_DIR"
 CHROMIUM_USER_DATA_DIR="$(mktemp -d "${RUN_DIR}/${ANIMATION}-XXXXXXXX")"
 CHROMIUM_ERROR_LOG="${RUN_DIR}/chromium-errors.log"
+
+if [[ "$ANIMATION" == "spectrum" && -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
+  AUDIO_STATE_FILE="${RUN_DIR}/audio-state.js"
+  HTML_URL="${HTML_URL}&audioState=${AUDIO_STATE_FILE}"
+  if ! pgrep -f "ascii-screensaver-audio-feed" >/dev/null 2>&1; then
+    "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
+    AUDIO_FEED_PID=$!
+  fi
+fi
 
 # Use --app=URL (app mode) so window.close() works for dismiss logic.
 # --start-fullscreen makes the app window open fullscreen (required for screensaver).

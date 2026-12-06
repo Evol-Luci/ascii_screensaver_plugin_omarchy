@@ -216,6 +216,14 @@ Item {
     var count = paramCount(name)
     var settings = count + (count === 1 ? " setting" : " settings")
     if (entry.enabled === false) return "Off · " + settings
+    if (name === "spectrum") {
+      if ((root.persistedConfig.spectrumAudioMode || "rotation") === "always") {
+        return "Always on audio · " + settings
+      }
+      if (root.randomMode && Number(entry.weight) === 0) return "Never picked · " + settings
+      if (root.randomMode) return "Audio · Weight " + Number(entry.weight || 0) + " · " + settings
+      return "Audio only · " + settings
+    }
     if (root.randomMode && Number(entry.weight) === 0) return "Never picked · " + settings
     if (root.randomMode) return "Weight " + Number(entry.weight || 0) + " · " + settings
     return settings
@@ -570,6 +578,10 @@ Item {
                   animationOptions: root.animationNames
                   barIconEnabled: root.persistedConfig.showBarIcon !== false
                   mediaStayAwake: root.persistedConfig.mediaStayAwake || "video"
+                  spectrumAudioMode: root.persistedConfig.spectrumAudioMode || "rotation"
+                  nowPlayingEnabled: root.persistedConfig.nowPlayingEnabled !== false
+                  nowPlayingCorner: root.persistedConfig.nowPlayingCorner || "bottom-left"
+                  nowPlayingVisibility: root.persistedConfig.nowPlayingVisibility || "dim"
                   screensaverDelaySeconds: root.persistedConfig.screensaverDelaySeconds !== undefined
                     ? root.persistedConfig.screensaverDelaySeconds : 150
                   lockDelaySeconds: root.persistedConfig.lockDelaySeconds !== undefined
@@ -603,6 +615,22 @@ Item {
                     root.persistedConfig.mediaStayAwake = value
                     root.commit()
                   }
+                  onSpectrumAudioModeSelected: function (value) {
+                    root.persistedConfig.spectrumAudioMode = value
+                    root.commit()
+                  }
+                  onNowPlayingToggled: function (value) {
+                    root.persistedConfig.nowPlayingEnabled = value
+                    root.commit()
+                  }
+                  onNowPlayingCornerSelected: function (value) {
+                    root.persistedConfig.nowPlayingCorner = value
+                    root.commit()
+                  }
+                  onNowPlayingVisibilitySelected: function (value) {
+                    root.persistedConfig.nowPlayingVisibility = value
+                    root.commit()
+                  }
                   onPreviewRequested: Quickshell.execDetached(["bash", root.pluginDir + "/bin/ascii-screensaver-launch", "force"])
                 }
 
@@ -619,10 +647,15 @@ Item {
                   animationSchema: root.schemaFor(root.selection) || ({ title: root.selection, params: ({}) })
                   entry: root.entryFor(root.selection)
                   randomMode: root.randomMode
+                  spectrumAudioMode: root.persistedConfig.spectrumAudioMode || "rotation"
 
                   onEnabledToggled: function (value) { root.setAnimationEnabled(root.selection, value) }
                   onWeightChanged: function (weight) { root.setAnimationWeight(root.selection, weight) }
                   onParamEdited: function (paramName, value) { root.setParamValue(root.selection, paramName, value) }
+                  onSpectrumAudioModeSelected: function (value) {
+                    root.persistedConfig.spectrumAudioMode = value
+                    root.commit()
+                  }
                   onPreviewRequested: Quickshell.execDetached(
                     ["bash", root.pluginDir + "/bin/ascii-screensaver-launch", "force", root.selection])
                 }

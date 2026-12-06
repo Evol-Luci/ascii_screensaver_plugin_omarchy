@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Spectrum — ASCII Audio Visualizer</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;700&display=swap');
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background: #000;
+  }
+  canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+(function () {
+  'use strict';
+
+  const params = new URLSearchParams(window.location.search);
+  const numParam = (name, fallback, min, max) => {
+    const raw = params.get(name);
+    if (raw === null || raw === '') return fallback;
+    const v = parseFloat(raw);
+    if (!Number.isFinite(v)) return fallback;
+    return Math.min(max, Math.max(min, v));
+  };
+
+  const STYLES = ['bars', 'mirror', 'wave', 'radial'];
+  const rawStyle = (params.get('style') || 'random').toLowerCase();
+  const activeStyle = STYLES.includes(rawStyle)
+    ? rawStyle
+    : STYLES[Math.floor(Math.random() * STYLES.length)];
+
+  const PALETTES = {
+    neon: {
+      bg: '#04050c',
+      grid: 'rgba(60, 80, 140, 0.14)',
+      low: [30, 160, 255],
+      mid: [145, 70, 255],
+      high: [255, 65, 185],
+      peak: '#ffffff',
+      dim: 'rgba(90, 120, 190, 0.35)',
+    },
+    emerald: {
+      bg: '#020805',
+      grid: 'rgba(40, 120, 70, 0.14)',
+      low: [25, 130, 70],
+      mid: [60, 220, 125],
+      high: [190, 255, 155],
+      peak: '#e8ffe8',
+      dim: 'rgba(65, 165, 105, 0.35)',
+    },
+    amber: {
+      bg: '#090502',
+      grid: 'rgba(150, 95, 30, 0.14)',
+      low: [160, 65, 15],
+      mid: [245, 155, 35],
+      high: [255, 235, 135],
+      peak: '#fff6d6',
+      dim: 'rgba(195, 135, 55, 0.35)',
+    },
+    sunset: {
+      bg: '#09030b',
+      grid: 'rgba(140, 55, 95, 0.14)',
+      low: [95, 45, 185],
+      mid: [235, 75, 115],
+      high: [255, 195, 85],
+      peak: '#fff0c8',
+      dim: 'rgba(185, 85, 125, 0.35)',
+    },
+    ocean: {
+      bg: '#02070c',
+      grid: 'rgba(40, 115, 155, 0.14)',
+      low: [20, 85, 175],
+      mid: [40, 200, 225],
+      high: [185, 250, 255],
+      peak: '#eefcff',
+      dim: 'rgba(70, 165, 205, 0.35)',
+    },
+    mono: {
+      bg: '#050505',
+      grid: 'rgba(140, 140, 140, 0.12)',
+      low: [85, 85, 85],
+      mid: [185, 185, 185],
+      high: [245, 245, 245],
+      peak: '#ffffff',
+      dim: 'rgba(150, 150, 150, 0.35)',
+    },
+  };
+
+  const paletteName = (params.get('palette') || 'neon').toLowerCase();
+  const pal = PALETTES[paletteName] || PALETTES.neon;
+
+  const speed = numParam('speed', 1.0, 0.2, 4.0);
+  const sensitivity = numParam('sensitivity', 1.2, 0.3, 3.0);
+  const barCount = Math.round(numParam('bars', 32, 16, 64));
+  const peaksAmount = numParam('peaks', 0.7, 0.0, 1.0);
+
+  const canvas = document.getElementById('c');
+  const ctx = canvas.getContext('2d');
+
+  let W = 0, H = 0, dpr = 1;
+  let fontSize = 14, charW = 8.4, charH = 16;
+  let cols = 0, rows = 0;
+
+  function resize() {
+    dpr = Math.min(window.devicePixelRatio || 1, 2);
+    W = window.innerWidth;
+    H = window.innerHeight;
+    if (W <= 0 || H <= 0) return;
+    canvas.width = Math.floor(W * dpr);
+    canvas.height = Math.floor(H * dpr);
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+    fontSize = Math.max(10, Math.min(18, Math.round(Math.min(W / 85, H / 38))));
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", "Courier New", monospace`;
+    ctx.textBaseline = 'top';
+    charW = ctx.measureText('M').width || fontSize * 0.6;
+    charH = Math.round(fontSize * 1.18);
+    cols = Math.max(20, Math.floor(W / charW));
+    rows = Math.max(12, Math.floor(H / charH));
+  }
+
+  window.addEventListener('resize', resize);
+  resize();
+
+  // Live audio state received from viewer.js via postMessage
+  let liveActive = false;
+  let liveLastMsgAt = 0;
+  let liveLevel = 0;
+  let liveRawBands = new Float32Array(32);
+
+  window.addEventListener('message', (ev) => {
+    const msg = ev && ev.data;
+    if (!msg || msg.type !== 'audio') return;
+    liveLastMsgAt = performance.now();
+    liveActive = !!msg.active;
+    liveLevel = Number.isFinite(msg.level) ? msg.level : 0;
+    if (Array.isArray(msg.bands) && msg.bands.length > 0) {
+      if (liveRawBands.length !== msg.bands.length) {
+        liveRawBands = new Float32Array(msg.bands.length);
+      }
+      for (let i = 0; i < msg.bands.length; i++) {
+        const v = Number(msg.bands[i]);
+        liveRawBands[i] = Number.isFinite(v) ? Math.max(0, Math.min(1.5, v)) : 0;
+      }
+    }
+  });
+
+  // Smoothed display bands and peak holds
+  const display = new Float32Array(barCount);
+  const peaks = new Float32Array(barCount);
+  const peakVel = new Float32Array(barCount);
+  let liveBlend = 0; // 0 = synthetic demo beat, 1 = real PipeWire audio
+
+  function lerp(a, b, t) { return a + (b - a) * t; }
+
+  function colorAt(t, alpha) {
+    const c = Math.max(0, Math.min(1, t));
+    let r, g, b;
+    if (c < 0.5) {
+      const k = c * 2;
+      r = Math.round(lerp(pal.low[0], pal.mid[0], k));
+      g = Math.round(lerp(pal.low[1], pal.mid[1], k));
+      b = Math.round(lerp(pal.low[2], pal.mid[2], k));
+    } else {
+      const k = (c - 0.5) * 2;
+      r = Math.round(lerp(pal.mid[0], pal.high[0], k));
+      g = Math.round(lerp(pal.mid[1], pal.high[1], k));
+      b = Math.round(lerp(pal.mid[2], pal.high[2], k));
+    }
+    return alpha === undefined ? `rgb(${r},${g},${b})` : `rgba(${r},${g},${b},${alpha})`;
+  }
+
+  // Smooth synthetic demo waveform used only when no live audio is arriving
+  // (e.g. during silent Live Preview in the settings panel).
+  function sampleDemoBand(idx, total, t) {
+    const u = idx / Math.max(1, total - 1);
+    const beat = Math.pow(0.5 + 0.5 * Math.sin(t * 3.8), 4.0);
+    const snare = Math.pow(0.5 + 0.5 * Math.sin(t * 3.8 + Math.PI), 6.0);
+    const bass = Math.exp(-u * 5.0) * (0.35 + 0.62 * beat);
+    const mid = Math.exp(-Math.pow((u - 0.38) / 0.22, 2)) *
+      (0.28 + 0.42 * (0.5 + 0.5 * Math.sin(t * 2.1 + u * 8.0)) + 0.25 * snare);
+    const high = Math.exp(-Math.pow((u - 0.78) / 0.2, 2)) *
+      (0.14 + 0.34 * (0.5 + 0.5 * Math.sin(t * 5.7 - u * 15.0)));
+    const shimmer = 0.08 * Math.sin(t * 7.3 + idx * 1.17) + 0.08;
+    return Math.max(0.02, Math.min(1.0, bass + mid + high + shimmer));
+  }
+
+  function resampleLive(idx, total) {
+    const srcLen = liveRawBands.length;
+    if (srcLen === 0) return 0;
+    const pos = (idx / Math.max(1, total - 1)) * (srcLen - 1);
+    const lo = Math.floor(pos);
+    const hi = Math.min(srcLen - 1, lo + 1);
+    const frac = pos - lo;
+    return lerp(liveRawBands[lo], liveRawBands[hi], frac);
+  }
+
+  function updateBands(dt, t) {
+    const now = performance.now();
+    const hasFreshLive = liveActive && (now - liveLastMsgAt) < 1500;
+    const targetBlend = hasFreshLive ? 1.0 : 0.0;
+    liveBlend += (targetBlend - liveBlend) * Math.min(1, dt * 4.0);
+
+    const attack = Math.min(1, dt * 16.0 * speed);
+    const release = Math.min(1, dt * 5.5 * speed);
+    const peakGravity = (0.35 + (1.0 - peaksAmount) * 1.8) * speed;
+
+    for (let i = 0; i < barCount; i++) {
+      const demoVal = sampleDemoBand(i, barCount, t);
+      const liveVal = resampleLive(i, barCount);
+      const raw = lerp(demoVal, liveVal, liveBlend) * sensitivity;
+      const target = Math.max(0, Math.min(1.0, raw));
+
+      if (target > display[i]) {
+        display[i] += (target - display[i]) * attack;
+      } else {
+        display[i] += (target - display[i]) * release;
+      }
+
+      if (peaksAmount > 0.01) {
+        if (display[i] >= peaks[i]) {
+          peaks[i] = display[i];
+          peakVel[i] = 0;
+        } else {
+          peakVel[i] += peakGravity * dt;
+          peaks[i] = Math.max(display[i], peaks[i] - peakVel[i] * dt * 0.65);
+        }
+      } else {
+        peaks[i] = display[i];
+      }
+    }
+  }
+
+  // ── Style 1: Classic Rising ASCII Bars ─────────────────────────────────
+  const BAR_SHADES = ['░', '▒', '▓', '█'];
+
+  function drawBars() {
+    const padX = Math.max(2, Math.floor(cols * 0.06));
+    const padTop = Math.max(2, Math.floor(rows * 0.1));
+    const padBot = Math.max(2, Math.floor(rows * 0.1));
+    const availCols = Math.max(16, cols - padX * 2);
+    const availRows = Math.max(6, rows - padTop - padBot);
+    const bottomRow = padTop + availRows - 1;
+
+    // Subtle horizontal gridlines
+    ctx.fillStyle = pal.grid;
+    for (let g = 0; g <= 4; g++) {
+      const gr = padTop + Math.round((availRows - 1) * (g / 4));
+      const y = gr * charH;
+      for (let x = padX; x < padX + availCols; x += 2) {
+        ctx.fillText('·', x * charW, y);
+      }
+    }
+
+    const step = availCols / barCount;
+    const barW = Math.max(1, Math.floor(step) - (step >= 2.2 ? 1 : 0));
+    const blockChar = barW >= 2 ? '█' : '▓';
+
+    for (let i = 0; i < barCount; i++) {
+      const x0 = padX + Math.floor(i * step);
+      const val = display[i];
+      const hRows = Math.round(val * availRows);
+
+      for (let r = 0; r < hRows; r++) {
+        const row = bottomRow - r;
+        const frac = r / Math.max(1, availRows - 1);
+        const shadeIdx = Math.min(3, Math.floor((r / Math.max(1, hRows)) * 3.2) + 1);
+        const ch = r === hRows - 1 ? BAR_SHADES[3] : (barW === 1 ? BAR_SHADES[shadeIdx] : blockChar);
+        ctx.fillStyle = colorAt(frac);
+        for (let bx = 0; bx < barW; bx++) {
+          ctx.fillText(ch, (x0 + bx) * charW, row * charH);
+        }
+      }
+
+      // Peak cap
+      if (peaksAmount > 0.01 && peaks[i] > 0.03) {
+        const peakRow = Math.max(padTop, bottomRow - Math.round(peaks[i] * availRows));
+        ctx.fillStyle = pal.peak;
+        for (let bx = 0; bx < barW; bx++) {
+          ctx.fillText('▀', (x0 + bx) * charW, peakRow * charH);
+        }
+      }
+
+      // Baseline tick
+      ctx.fillStyle = pal.dim;
+      for (let bx = 0; bx < barW; bx++) {
+        ctx.fillText('─', (x0 + bx) * charW, (bottomRow + 1) * charH);
+      }
+    }
+  }
+
+  // ── Style 2: Mirrored Horizon Spectrum ─────────────────────────────────
+  function drawMirror() {
+    const padX = Math.max(2, Math.floor(cols * 0.06));
+    const availCols = Math.max(16, cols - padX * 2);
+    const midRow = Math.floor(rows * 0.5);
+    const maxHalf = Math.max(4, Math.floor(rows * 0.42));
+
+    // Glowing horizon axis
+    ctx.fillStyle = pal.dim;
+    for (let x = padX; x < padX + availCols; x++) {
+      ctx.fillText('═', x * charW, midRow * charH);
+    }
+
+    const step = availCols / barCount;
+    const barW = Math.max(1, Math.floor(step) - (step >= 2.2 ? 1 : 0));
+
+    for (let i = 0; i < barCount; i++) {
+      const x0 = padX + Math.floor(i * step);
+      const val = display[i];
+      const upRows = Math.round(val * maxHalf);
+      const downRows = Math.round(val * maxHalf * 0.65);
+
+      for (let r = 1; r <= upRows; r++) {
+        const frac = r / maxHalf;
+        ctx.fillStyle = colorAt(frac);
+        const ch = r === upRows ? '▓' : '█';
+        for (let bx = 0; bx < barW; bx++) {
+          ctx.fillText(ch, (x0 + bx) * charW, (midRow - r) * charH);
+        }
+      }
+
+      if (peaksAmount > 0.01 && peaks[i] > 0.04) {
+        const pr = Math.min(maxHalf, Math.round(peaks[i] * maxHalf) + 1);
+        ctx.fillStyle = pal.peak;
+        for (let bx = 0; bx < barW; bx++) {
+          ctx.fillText('▪', (x0 + bx) * charW, (midRow - pr) * charH);
+        }
+      }
+
+      // Attenuated reflection below the horizon
+      for (let r = 1; r <= downRows; r++) {
+        const frac = r / Math.max(1, maxHalf * 0.65);
+        const alpha = Math.max(0.12, 0.55 * (1.0 - frac * 0.8));
+        ctx.fillStyle = colorAt(frac * 0.7, alpha);
+        const ch = frac > 0.6 ? '░' : '▒';
+        for (let bx = 0; bx < barW; bx++) {
+          ctx.fillText(ch, (x0 + bx) * charW, (midRow + r) * charH);
+        }
+      }
+    }
+  }
+
+  // ── Style 3: Multi-Layer Flowing ASCII Waveforms ───────────────────────
+  const WAVE_CHARS = ['.', ':', '~', '=', '+', '*', '#', '@'];
+
+  function drawWave(t) {
+    const midY = rows * 0.5;
+    const maxAmp = rows * 0.38;
+
+    // Split spectrum energy into bass, mid, treble
+    let bass = 0, mid = 0, treble = 0;
+    const n1 = Math.max(1, Math.floor(barCount * 0.25));
+    const n2 = Math.max(n1 + 1, Math.floor(barCount * 0.65));
+    for (let i = 0; i < barCount; i++) {
+      if (i < n1) bass += display[i];
+      else if (i < n2) mid += display[i];
+      else treble += display[i];
+    }
+    bass /= n1;
+    mid /= (n2 - n1);
+    treble /= Math.max(1, barCount - n2);
+
+    const layers = [
+      { amp: bass, freq: 2.2, phase: t * 1.4 * speed, colorT: 0.15, alpha: 0.55, thick: 2.2 },
+      { amp: mid, freq: 4.5, phase: -t * 2.1 * speed, colorT: 0.55, alpha: 0.8, thick: 1.6 },
+      { amp: treble, freq: 8.5, phase: t * 3.4 * speed, colorT: 0.92, alpha: 0.95, thick: 1.1 },
+    ];
+
+    // Subtle centerline
+    ctx.fillStyle = pal.grid;
+    const centerRow = Math.round(midY);
+    for (let x = 0; x < cols; x += 2) {
+      ctx.fillText('·', x * charW, centerRow * charH);
+    }
+
+    for (let li = 0; li < layers.length; li++) {
+      const L = layers[li];
+      for (let x = 0; x < cols; x++) {
+        const u = x / Math.max(1, cols - 1);
+        const env = Math.sin(u * Math.PI); // taper smoothly at screen edges
+        const bandIdx = Math.min(barCount - 1, Math.floor(u * barCount));
+        const local = display[bandIdx];
+        const yOff = (
+          Math.sin(u * Math.PI * L.freq + L.phase) * 0.65 +
+          Math.sin(u * Math.PI * (L.freq * 1.7) - L.phase * 0.7) * 0.35
+        ) * (0.2 + L.amp * 0.55 + local * 0.45) * maxAmp * env;
+
+        const targetRow = midY + yOff;
+        const rMin = Math.max(0, Math.floor(targetRow - L.thick));
+        const rMax = Math.min(rows - 1, Math.ceil(targetRow + L.thick));
+        for (let r = rMin; r <= rMax; r++) {
+          const dist = Math.abs(r - targetRow);
+          const intensity = Math.max(0, 1 - dist / (L.thick + 0.5));
+          const chIdx = Math.min(WAVE_CHARS.length - 1, Math.floor(intensity * (WAVE_CHARS.length - 0.1)));
+          const colorShift = Math.min(1, L.colorT * 0.7 + local * 0.35);
+          ctx.fillStyle = colorAt(colorShift, L.alpha * (0.4 + 0.6 * intensity));
+          ctx.fillText(WAVE_CHARS[chIdx], x * charW, r * charH);
+        }
+      }
+    }
+  }
+
+  // ── Style 4: Circular Radial ASCII Starburst ───────────────────────────
+  const RADIAL_CHARS = ['·', ':', '-', '=', '+', '*', '#', '%', '@'];
+
+  function drawRadial(t) {
+    const cx = cols * 0.5;
+    const cy = rows * 0.5;
+    // Aspect-ratio correction: monospace cells are taller than they are wide
+    const aspect = charH / Math.max(1, charW);
+    const maxR = Math.min(cx / aspect, cy) * 0.88;
+    const innerR = Math.max(2.5, maxR * 0.24);
+
+    // Average bass pulse for the inner core
+    let bass = 0;
+    const bassCount = Math.max(1, Math.floor(barCount * 0.22));
+    for (let i = 0; i < bassCount; i++) bass += display[i];
+    bass /= bassCount;
+    const pulseR = innerR * (0.9 + bass * 0.28);
+
+    const rot = t * 0.22 * speed;
+    const spokeSteps = Math.max(8, Math.round(maxR * 1.6));
+
+    for (let i = 0; i < barCount; i++) {
+      const angle = (i / barCount) * Math.PI * 2 + rot;
+      const cosA = Math.cos(angle);
+      const sinA = Math.sin(angle);
+      const val = display[i];
+      const outerR = pulseR + val * (maxR - pulseR);
+
+      for (let s = 0; s <= spokeSteps; s++) {
+        const frac = s / spokeSteps;
+        const r = lerp(pulseR, outerR, frac);
+        const gx = Math.round(cx + cosA * r * aspect);
+        const gy = Math.round(cy + sinA * r);
+        if (gx < 0 || gx >= cols || gy < 0 || gy >= rows) continue;
+        const chIdx = Math.min(RADIAL_CHARS.length - 1, Math.floor((0.25 + frac * 0.75) * RADIAL_CHARS.length));
+        ctx.fillStyle = colorAt(frac * 0.85 + val * 0.2);
+        ctx.fillText(RADIAL_CHARS[chIdx], gx * charW, gy * charH);
+      }
+
+      // Peak spark at outer tip
+      if (peaksAmount > 0.01 && peaks[i] > 0.05) {
+        const pr = pulseR + peaks[i] * (maxR - pulseR) + 0.8;
+        const px = Math.round(cx + cosA * pr * aspect);
+        const py = Math.round(cy + sinA * pr);
+        if (px >= 0 && px < cols && py >= 0 && py < rows) {
+          ctx.fillStyle = pal.peak;
+          ctx.fillText('✦', px * charW, py * charH);
+        }
+      }
+    }
+
+    // Core ring
+    const ringPts = Math.max(24, Math.round(pulseR * 8));
+    ctx.fillStyle = colorAt(0.35 + bass * 0.5, 0.85);
+    for (let k = 0; k < ringPts; k++) {
+      const a = (k / ringPts) * Math.PI * 2;
+      const gx = Math.round(cx + Math.cos(a) * pulseR * aspect);
+      const gy = Math.round(cy + Math.sin(a) * pulseR);
+      if (gx >= 0 && gx < cols && gy >= 0 && gy < rows) {
+        ctx.fillText('o', gx * charW, gy * charH);
+      }
+    }
+  }
+
+  let lastTs = performance.now();
+  let simTime = 0;
+
+  function frame(now) {
+    requestAnimationFrame(frame);
+    if (W <= 0 || H <= 0) return;
+
+    const dt = Math.min(0.05, Math.max(0.001, (now - lastTs) / 1000));
+    lastTs = now;
+    simTime += dt;
+
+    updateBands(dt, simTime);
+
+    ctx.fillStyle = pal.bg;
+    ctx.fillRect(0, 0, W, H);
+    ctx.font = `700 ${fontSize}px "JetBrains Mono", "Courier New", monospace`;
+
+    if (activeStyle === 'bars') drawBars();
+    else if (activeStyle === 'mirror') drawMirror();
+    else if (activeStyle === 'wave') drawWave(simTime);
+    else drawRadial(simTime);
+  }
+
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>
