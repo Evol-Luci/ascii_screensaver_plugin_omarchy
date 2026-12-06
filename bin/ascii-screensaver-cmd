@@ -45,6 +45,23 @@ if [[ ! -f "$ANIM_DIR" ]]; then
   exit 1
 fi
 
+find_browser() {
+  local candidate
+  for candidate in chromium google-chrome-stable google-chrome; do
+    if command -v "$candidate" &>/dev/null; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+BROWSER="$(find_browser || true)"
+if [[ -z "$BROWSER" ]]; then
+  echo "ascii-screensaver-cmd: no supported browser found (tried chromium, google-chrome-stable, google-chrome)" >&2
+  exit 1
+fi
+
 # Build base URL pointing to viewer wrapper
 VIEWER_HTML="${PLUGIN_ROOT}/system/viewer.html"
 
@@ -127,7 +144,7 @@ CHROMIUM_ERROR_LOG="${RUN_DIR}/chromium-errors.log"
 # Fonts (the animations' JetBrains Mono @import — offline it would silently
 # fall back to Courier New); `<-loopback>` stops localhost skipping the proxy.
 # (Not --host-resolver-rules: Chromium shows an "unsupported flag" bar for it.)
-chromium \
+"$BROWSER" \
   --class="$SCREENSAVER_CLASS" \
   --user-data-dir="$CHROMIUM_USER_DATA_DIR" \
   --ozone-platform=wayland \

@@ -6,7 +6,8 @@ This project is licensed under GPL-3.0 (see `LICENSE`).
 
 Not bundled — must be present on the system for this plugin to work:
 
-- [`chromium`](https://www.chromium.org/) — renders each animation in a
+- [`chromium`](https://www.chromium.org/) or Google Chrome (`google-chrome-stable`
+  / `google-chrome`, provided by stock Omarchy) — renders each animation in a
   fullscreen app window (and the settings panel's live preview)
 - [`jq`](https://jqlang.org/) — reads `screensaver-config.json` and animation
   manifests

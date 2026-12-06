@@ -54,7 +54,8 @@ This clones the plugin into
 `~/.config/omarchy/plugins/io.github.evol-luci.ascii-screensaver/` and enables
 it immediately; it takes over from Omarchy's built-in screensaver right away.
 
-It needs `chromium`, `jq` and `socat` on the system (see
+It uses `chromium` or stock Omarchy's `google-chrome-stable` (`google-chrome`),
+plus `jq` and `socat` on the system (see
 [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Coming from the old AUR
 package or `install.sh`? See [MIGRATION.md](MIGRATION.md).
 

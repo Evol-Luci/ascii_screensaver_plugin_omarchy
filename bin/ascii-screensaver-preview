@@ -37,13 +37,30 @@ if [[ ! -f "$ANIM_HTML" ]]; then
   exit 1
 fi
 
+find_browser() {
+  local candidate
+  for candidate in chromium google-chrome-stable google-chrome; do
+    if command -v "$candidate" &>/dev/null; then
+      printf '%s\n' "$candidate"
+      return 0
+    fi
+  done
+  return 1
+}
+
+BROWSER="$(find_browser || true)"
+if [[ -z "$BROWSER" ]]; then
+  echo "ascii-screensaver-preview: no supported browser found (tried chromium, google-chrome-stable, google-chrome)" >&2
+  exit 1
+fi
+
 PREVIEW_HTML="${PLUGIN_ROOT}/system/preview.html"
 
-# Chromium on Wayland ignores --class; the window's app_id is derived from the
-# page path instead. Register a rule for exactly that app_id *before* the
-# window maps, so it opens floating, unfocused and without decoration rather
-# than flashing into the tiled layout first. Rules added this way live until
-# the next config reload; re-adding one with the same name replaces it.
+# Chromium/Chrome on Wayland ignores --class; the window's app_id is derived
+# from the page path instead. Register a rule for exactly that app_id *before*
+# the window maps, so it opens floating, unfocused and without decoration
+# rather than flashing into the tiled layout first. Rules added this way live
+# until the next config reload; re-adding one with the same name replaces it.
 APP_ID="chrome-_${PLUGIN_ROOT//\//_}_system_preview.html-Default"
 APP_ID_REGEX="^$(printf '%s' "$APP_ID" | sed 's/[][\.*^$()+?{}|]/\\&/g')\$"
 if [[ "$APP_ID_REGEX" != *"]=]"* ]]; then
@@ -72,7 +89,7 @@ URL="file://${PREVIEW_HTML}?anim=${ANIMATION}&path=file://${ANIM_HTML}&state=${S
 
 # Same lockdown as the real screensaver (see ascii-screensaver-cmd): no
 # network, no file access beyond the pages themselves.
-exec chromium \
+exec "$BROWSER" \
   --user-data-dir="${RUN_DIR}/preview-profile" \
   --ozone-platform=wayland \
   --app="$URL" \
