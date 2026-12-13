@@ -249,7 +249,8 @@
         "palette": "blue",
         "jellyfishCount": 6,
         "glowIntensity": 1.0,
-        "driftCurrents": 1.0
+        "driftCurrents": 1.0,
+        "combJellies": 1
       }
     },
     {
@@ -359,7 +360,8 @@
         "terminalStyle": "amber",
         "corruption": 0.2,
         "bootCycle": 1,
-        "scrollSpeed": 8
+        "scrollSpeed": 8,
+        "scanlines": 1
       }
     },
     {

@@ -1156,7 +1156,7 @@
   },
   "jellyfish": {
     "title": "Jellyfish Drift",
-    "hint": "Bioluminescent jellyfish drifting through deep-sea darkness with pulsing bell glow, wavy trailing tentacles, and plankton sparkle.",
+    "hint": "An abyssal midnight-zone sanctuary rendered in pure ASCII: translucent bioluminescent medusas pulse across three depth strata with radial canals, travelling bell-margin light waves, ruffled oral arms and current-swept trailing tentacles, joined by sinking marine snow and iridescent rainbow comb jellies.",
     "params": {
       "speed": {
         "type": "range",
@@ -1200,9 +1200,17 @@
         "step": 0.05,
         "value": 1,
         "integer": false
+      },
+      "combJellies": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "terrarium": {
     "title": "Terrarium",
@@ -1668,7 +1676,7 @@
   },
   "cyber_deck": {
     "title": "Cyber Deck",
-    "hint": "A fictional 1998 hacker terminal that never finishes booting \u2014 boot sequence, hex dumps, hardware diagrams, glitches and the occasional kernel panic.",
+    "hint": "A 1998 multi-pane CRT hacker workstation that never stays stable for long: a rotating 3D wireframe ICE topology, live memory hex-dump matrix with sweeping read cursor, pulsing bus telemetry and waveform monitors, and a scrolling packet sniffer, punctuated by phosphor scanlines, signal glitches, kernel panics and cold BIOS POST reboots.",
     "params": {
       "speed": {
         "type": "range",
@@ -1710,9 +1718,17 @@
         "step": 1,
         "value": 8,
         "integer": true
+      },
+      "scanlines": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "attractor": {
     "title": "Attractor",
