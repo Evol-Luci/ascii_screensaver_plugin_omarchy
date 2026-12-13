@@ -60,7 +60,8 @@
         "value": 15,
         "integer": true
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "moon": {
     "title": "Moon",
@@ -133,7 +134,8 @@
           1
         ]
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "crawl": {
     "title": "Crawl",
@@ -166,7 +168,8 @@
         "value": -1,
         "integer": true
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "blackhole": {
     "title": "Black Hole",
@@ -214,7 +217,8 @@
         "value": 0.36,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "nixie": {
     "title": "Nixie",
@@ -273,7 +277,8 @@
           1
         ]
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "aurora": {
     "title": "Aurora",
@@ -330,7 +335,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "mandelbrot": {
     "title": "Mandelbrot",
@@ -380,7 +386,8 @@
           1
         ]
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "pipes": {
     "title": "Pipes",
@@ -429,7 +436,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "fluid": {
     "title": "Fluid",
@@ -488,7 +496,8 @@
         "value": 0.995,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "thunderstorm": {
     "title": "Thunderstorm",
@@ -537,7 +546,8 @@
         "value": 4,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "incense": {
     "title": "Incense",
@@ -627,7 +637,8 @@
           1
         ]
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "campfire": {
     "title": "Campfire",
@@ -692,7 +703,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "planet": {
     "title": "Planet",
@@ -779,7 +791,8 @@
           1
         ]
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "gameoflife": {
     "title": "Game of Life",
@@ -828,7 +841,8 @@
           "mixed"
         ]
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "sandmandala": {
     "title": "Sand Mandala",
@@ -880,7 +894,8 @@
           "fade"
         ]
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "boids": {
     "title": "Murmuration",
@@ -952,7 +967,8 @@
         "value": 8,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "windchimes": {
     "title": "Wind Chimes",
@@ -1027,7 +1043,8 @@
         "value": 2,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "vinyl": {
     "title": "Vinyl Spin",
@@ -1068,7 +1085,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "waterfall": {
     "title": "Waterfall",
@@ -1133,7 +1151,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "jellyfish": {
     "title": "Jellyfish Drift",
@@ -1182,7 +1201,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "terrarium": {
     "title": "Terrarium",
@@ -1263,7 +1283,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "aquarium": {
     "title": "Aquarium",
@@ -1336,7 +1357,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "spiderweb": {
     "title": "Spider Web",
@@ -1411,7 +1433,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
   "volcano": {
     "title": "Volcanic Flow",
@@ -1460,7 +1483,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "oscilloscope": {
     "title": "Oscilloscope",
@@ -1533,7 +1557,8 @@
         "value": 1.5,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "pendulum_wave": {
     "title": "Pendulum Wave",
@@ -1581,7 +1606,8 @@
         "value": 0.4,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "glitch_field": {
     "title": "Glitch Field",
@@ -1637,7 +1663,8 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "cyber_deck": {
     "title": "Cyber Deck",
@@ -1684,7 +1711,8 @@
         "value": 8,
         "integer": true
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "attractor": {
     "title": "Attractor",
@@ -1732,7 +1760,8 @@
           "mono"
         ]
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "crystals": {
     "title": "Crystals",
@@ -1779,8 +1808,18 @@
         "step": 0.1,
         "value": 1.0,
         "integer": false
+      },
+      "glowworms": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
       }
-    }
+    },
+    "version": "2.0.0",
+    "hint": "A subterranean crystal cathedral: faceted hexagonal mineral clusters nucleate and grow from vaulted arches and rocky ledges, shimmering with internal piezoelectric waves above a mirror-still underground lake. Hanging glowworm threads sway in the dark, droplets splash into expanding ripples that cast dancing caustics onto the cave roof, and a blind cave fish glides beneath the reflections."
   },
   "spectrum": {
     "title": "Spectrum",
@@ -1841,6 +1880,7 @@
         "value": 0.7,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   }
 }

@@ -382,7 +382,8 @@
         "speed": 1.0,
         "palette": "cave",
         "growthRate": 1.0,
-        "poolGlow": 1.0
+        "poolGlow": 1.0,
+        "glowworms": 1
       }
     },
     {

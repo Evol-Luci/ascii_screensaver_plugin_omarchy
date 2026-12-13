@@ -15,6 +15,7 @@ Rectangle {
 
   property var entry: ({})
   property bool installed: false
+  property bool updateAvailable: false
   property bool installing: false
   // Last install attempt was refused or failed; the button offers a retry
   // rather than looking like nothing happened.
@@ -103,7 +104,7 @@ Rectangle {
         Text {
           id: installedLabel
           anchors.centerIn: parent
-          text: "Installed"
+          text: root.updateAvailable ? "Update" : "Installed"
           color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
@@ -146,8 +147,29 @@ Rectangle {
       elide: Text.ElideRight
     }
 
+    RowLayout {
+      Layout.fillWidth: true
+      visible: root.installed && root.updateAvailable
+      spacing: Style.spacing.xs
+
+      Button {
+        Layout.fillWidth: true
+        selected: true
+        text: root.installing ? "Updating…" : (root.failed ? "Retry" : "Update")
+        enabled: !root.installing
+        onClicked: root.installClicked()
+      }
+
+      Button {
+        text: "Uninstall"
+        enabled: !root.installing
+        onClicked: root.uninstallClicked()
+      }
+    }
+
     Button {
       Layout.fillWidth: true
+      visible: !(root.installed && root.updateAvailable)
       text: root.installing
         ? "Installing…"
         : (root.installed ? "Uninstall" : (root.failed ? "Retry install" : "Install"))

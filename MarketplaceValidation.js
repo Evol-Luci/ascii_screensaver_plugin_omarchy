@@ -247,6 +247,52 @@ function isValidHotkeyKey(key) {
   return HOTKEY_PATTERN.test(key);
 }
 
+// Parse a dotted numeric version string like "2.0.0" into integer parts.
+// Returns null if empty or malformed.
+function parseVersion(v) {
+  if (typeof v !== "string") return null;
+  var trimmed = v.trim();
+  if (!/^\d+(?:\.\d+){0,3}$/.test(trimmed)) return null;
+  var parts = trimmed.split(".");
+  var nums = [];
+  for (var i = 0; i < parts.length; i++) {
+    nums.push(parseInt(parts[i], 10));
+  }
+  while (nums.length < 3) nums.push(0);
+  return nums;
+}
+
+// Compare two semver-like strings. Returns 1 if a > b, -1 if a < b, 0 if equal.
+// Missing or unparseable versions default to 1.0.0.
+function compareVersions(a, b) {
+  var pa = parseVersion(a) || [1, 0, 0];
+  var pb = parseVersion(b) || [1, 0, 0];
+  var len = Math.max(pa.length, pb.length);
+  for (var i = 0; i < len; i++) {
+    var va = i < pa.length ? pa[i] : 0;
+    var vb = i < pb.length ? pb[i] : 0;
+    if (va > vb) return 1;
+    if (va < vb) return -1;
+  }
+  return 0;
+}
+
+function isNewerVersion(remoteVersion, localVersion) {
+  return compareVersions(remoteVersion, localVersion) > 0;
+}
+
+// Decide whether installing/updating `entryId` from the Marketplace should
+// actually download files into userAnimationsDir (true) or simply un-hide an
+// already-current bundled built-in (false).
+function shouldDownloadFromMarketplace(entryId, remoteVersion, builtinVersions, isUserInstalled) {
+  if (!builtinVersions || !Object.prototype.hasOwnProperty.call(builtinVersions, entryId)) {
+    return true;
+  }
+  if (isUserInstalled) return true;
+  var bundledVersion = builtinVersions[entryId] || "1.0.0";
+  return isNewerVersion(remoteVersion, bundledVersion);
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     isValidAnimationId: isValidAnimationId,
@@ -260,6 +306,10 @@ if (typeof module !== "undefined") {
     validateIndex: validateIndex,
     isIndexWithinByteLimit: isIndexWithinByteLimit,
     isValidHotkeyKey: isValidHotkeyKey,
+    parseVersion: parseVersion,
+    compareVersions: compareVersions,
+    isNewerVersion: isNewerVersion,
+    shouldDownloadFromMarketplace: shouldDownloadFromMarketplace,
     MAX_FILES_PER_ENTRY: MAX_FILES_PER_ENTRY,
     MAX_CATALOG_ENTRIES: MAX_CATALOG_ENTRIES,
     MAX_INDEX_BYTES: MAX_INDEX_BYTES

@@ -57,6 +57,7 @@ var DESCRIPTIONS = {
   forestSilhouette: "Draw a treeline behind the campfire.",
   glowColor: "Colour of the gas discharge inside the tubes.",
   glowIntensity: "Strength of the soft halo around bright areas.",
+  glowworms: "Show hanging Waitomo-style bioluminescent glowworm silk threads.",
   growthCycle: "Loop replants and regrows the terrarium; static holds it fully grown.",
   gustFrequency: "How often a gust arrives to set the chimes moving.",
   holdTime: "Seconds the finished piece is held on screen before it is redrawn.",

@@ -31,8 +31,9 @@ export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
 USER_ANIMATIONS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/ascii-screensaver/animations"
-ANIM_HTML="${PLUGIN_ROOT}/animations/${ANIMATION}/index.html"
-[[ -f "$ANIM_HTML" ]] || ANIM_HTML="${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html"
+# Prefer a Marketplace/user-installed override over the bundled built-in copy.
+ANIM_HTML="${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html"
+[[ -f "$ANIM_HTML" ]] || ANIM_HTML="${PLUGIN_ROOT}/animations/${ANIMATION}/index.html"
 if [[ ! -f "$ANIM_HTML" ]]; then
   echo "ascii-screensaver-preview: unknown animation '${ANIMATION}'" >&2
   exit 1

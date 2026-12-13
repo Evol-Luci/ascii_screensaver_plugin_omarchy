@@ -46,9 +46,37 @@ Item {
     return all
   }
 
+  // Prefer user/Marketplace schema over bundled built-in schema so a newer
+  // Marketplace download can override an older bundled animation's params/copy.
   function schemaFor(name) {
-    return root.schema[name] || root.userSchema[name] || ({ title: name, params: ({}) })
+    return root.userSchema[name] || root.schema[name] || ({ title: name, params: ({}) })
   }
+
+  readonly property var builtinVersions: {
+    var out = ({})
+    var keys = Object.keys(root.schema)
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i]
+      out[k] = (root.schema[k] && root.schema[k].version) || "1.0.0"
+    }
+    return out
+  }
+
+  readonly property var installedVersions: {
+    var out = ({})
+    var names = root.animationNames
+    for (var i = 0; i < names.length; i++) {
+      var id = names[i]
+      if (root.userSchema[id] !== undefined) {
+        out[id] = root.userSchema[id]._manifestVersion || "1.0.0"
+      } else if (root.schema[id] !== undefined) {
+        out[id] = root.schema[id].version || "1.0.0"
+      }
+    }
+    return out
+  }
+
+  readonly property var userInstalledIds: Object.keys(root.userSchema)
   readonly property bool randomMode: root.persistedConfig.mode !== "single"
 
   // A payload of {"select": "bonsai"} opens straight to that animation,
@@ -164,10 +192,17 @@ Item {
     root.persistedConfig.animations = filtered
     if (root.selection === name) root.selection = ""
 
+    // If this id is also a bundled built-in, always hide it in removedBuiltins
+    // so uninstalling a Marketplace-overridden built-in actually uninstalls it
+    // instead of silently reverting to the older bundled copy.
+    if (root.schema[name] !== undefined && root.removedBuiltins.indexOf(name) === -1) {
+      root.persistedConfig.removedBuiltins = root.removedBuiltins.concat([name])
+    }
+
     if (root.userSchema[name] !== undefined) {
-      // A real marketplace install: drop the schema entry and delete the
-      // files it downloaded. Guard against a hostile/garbled name ever
-      // turning into a path that escapes the animations directory.
+      // A real marketplace install (or override): drop the schema entry and
+      // delete the files it downloaded. Guard against a hostile/garbled name
+      // ever turning into a path that escapes the animations directory.
       var newUserSchema = Object.assign({}, root.userSchema)
       delete newUserSchema[name]
       root.userSchema = newUserSchema
@@ -180,12 +215,6 @@ Item {
         uninstallFilesProcess.command = ["rm", "-rf", ConfigPaths.userAnimationsDir() + "/" + name]
         uninstallFilesProcess.running = true
         return
-      }
-    } else if (root.schema[name] !== undefined) {
-      // A built-in: nothing on disk to remove, so just hide it from the
-      // panel. Installing the same id again from the Marketplace un-hides it.
-      if (root.removedBuiltins.indexOf(name) === -1) {
-        root.persistedConfig.removedBuiltins = root.removedBuiltins.concat([name])
       }
     }
     root.commit()
@@ -666,14 +695,20 @@ Item {
                   visible: root.selection === "marketplace"
                   installedIds: root.animationNames
                   builtinIds: Object.keys(root.schema)
+                  builtinVersions: root.builtinVersions
+                  installedVersions: root.installedVersions
+                  userInstalledIds: root.userInstalledIds
                   userAnimationsDir: ConfigPaths.userAnimationsDir()
 
                   onAnimationInstalled: function(animId, schemaEntry) {
-                    // schemaEntry is null when animId is a built-in being
-                    // un-hidden rather than a real marketplace download.
+                    // schemaEntry is null when animId is a built-in whose
+                    // bundled copy is already up to date, so we just un-hide it.
                     if (schemaEntry === null) {
                       root.reinstallBuiltin(animId)
                       return
+                    }
+                    if (root.removedBuiltins.indexOf(animId) !== -1) {
+                      root.persistedConfig.removedBuiltins = root.removedBuiltins.filter(function(n) { return n !== animId })
                     }
                     var updated = Object.assign({}, root.userSchema)
                     updated[animId] = schemaEntry

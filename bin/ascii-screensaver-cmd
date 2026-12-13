@@ -35,9 +35,11 @@ if [[ ! "$ANIMATION" =~ ^[A-Za-z0-9_-]+$ ]]; then
   exit 1
 fi
 
-ANIM_DIR="${PLUGIN_ROOT}/animations/${ANIMATION}/index.html"
+# Prefer a Marketplace/user-installed override over the bundled built-in copy
+# so newer Marketplace versions of built-in animations take effect immediately.
+ANIM_DIR="${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html"
 if [[ ! -f "$ANIM_DIR" ]]; then
-  ANIM_DIR="${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html"
+  ANIM_DIR="${PLUGIN_ROOT}/animations/${ANIMATION}/index.html"
 fi
 
 if [[ ! -f "$ANIM_DIR" ]]; then

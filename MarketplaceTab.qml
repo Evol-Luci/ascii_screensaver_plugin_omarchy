@@ -19,11 +19,14 @@ ColumnLayout {
 
   // Set by Panel.qml — the full list of animation IDs currently in the config
   property var installedIds: []
-  // Set by Panel.qml — animation IDs bundled with the plugin. The seed
-  // marketplace catalog mirrors these 1:1, so "installing" one of them has
-  // nothing to download — it just un-hides the bundled copy (see
-  // Panel.qml's reinstallBuiltin).
+  // Set by Panel.qml — animation IDs bundled with the plugin and their
+  // bundled versions. Installing a built-in only un-hides the bundled copy
+  // when the Marketplace version isn't newer; otherwise it downloads the newer
+  // version into userAnimationsDir to shadow the bundled built-in.
   property var builtinIds: []
+  property var builtinVersions: ({})
+  property var installedVersions: ({})
+  property var userInstalledIds: []
   // Set by Panel.qml — user animations dir path
   property string userAnimationsDir: ""
 
@@ -81,6 +84,12 @@ ColumnLayout {
 
   function isInstalled(animId) {
     return root.installedIds.indexOf(animId) !== -1
+  }
+
+  function hasUpdate(entry) {
+    if (!entry || !entry.id || !isInstalled(entry.id)) return false
+    var localVer = root.installedVersions[entry.id] || "1.0.0"
+    return MarketplaceValidation.isNewerVersion(entry.version || "1.0.0", localVer)
   }
 
   property bool _destroying: false
@@ -313,7 +322,17 @@ ColumnLayout {
   property string installError: ""
 
   function installAnimation(entry) {
-    if (root.builtinIds.indexOf(entry.id) !== -1) {
+    if (!entry || !entry.id) return
+    var isUserInst = root.userInstalledIds.indexOf(entry.id) !== -1
+    var builtinMap = root.builtinVersions
+    if (!builtinMap || Object.keys(builtinMap).length === 0) {
+      builtinMap = ({})
+      for (var bi = 0; bi < root.builtinIds.length; bi++) {
+        builtinMap[root.builtinIds[bi]] = "1.0.0"
+      }
+    }
+    if (!MarketplaceValidation.shouldDownloadFromMarketplace(
+          entry.id, entry.version || "1.0.0", builtinMap, isUserInst)) {
       root.animationInstalled(entry.id, null)
       return
     }
@@ -800,6 +819,7 @@ ColumnLayout {
         required property var modelData
         entry: modelData
         installed: root.isInstalled(modelData.id)
+        updateAvailable: root.hasUpdate(modelData)
         installing: root.installingIds.indexOf(modelData.id) !== -1
         failed: root.failedIds.indexOf(modelData.id) !== -1
         onInstallClicked: root.installAnimation(modelData)
