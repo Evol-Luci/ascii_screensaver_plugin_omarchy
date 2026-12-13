@@ -97,6 +97,7 @@ var DESCRIPTIONS = {
   preyRate: "How often prey blunders into the web.",
   rainbow: "Cast a rainbow through the mist at the base of the fall.",
   randomization: "How much each smoke plume varies from the last.",
+  renderStyle: "Metalwork rendering style: pure-text Unicode Braille or smooth vector brass.",
   reseedMode: "Which starting pattern is used when the board is reseeded.",
   resolution: "Simulation grid resolution. Higher is finer but more demanding.",
   rings: "Draw a ring system around the planet.",
