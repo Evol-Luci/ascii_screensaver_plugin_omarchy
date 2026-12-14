@@ -1496,38 +1496,38 @@
   },
   "oscilloscope": {
     "title": "Oscilloscope",
-    "hint": "A CRT lab instrument left running forever \u2014 a glowing phosphor Lissajous trace with decay, scanlines and bloom.",
+    "hint": "A vintage Tektronix XY CRT phosphor lab instrument in pure text: engraved ASCII graticule, high-density 2x4 Braille electron beam with white-hot slow-cusp physics, phosphor persistence, morphing Lissajous, harmonograph, and rose traces, and live frequency telemetry.",
     "params": {
       "speed": {
         "type": "range",
+        "value": 1,
         "min": 0.2,
         "max": 4,
         "step": 0.1,
-        "value": 1,
         "integer": false
       },
       "complexity": {
         "type": "range",
+        "value": 3,
         "min": 1,
         "max": 6,
         "step": 1,
-        "value": 3,
         "integer": true
       },
       "phosphorDecay": {
         "type": "range",
+        "value": 0.92,
         "min": 0.8,
         "max": 0.99,
         "step": 0.01,
-        "value": 0.92,
         "integer": false
       },
       "noise": {
         "type": "range",
+        "value": 0.2,
         "min": 0,
         "max": 1,
         "step": 0.05,
-        "value": 0.2,
         "integer": false
       },
       "palette": {
@@ -1536,7 +1536,8 @@
         "options": [
           "phosphor",
           "amber",
-          "blue"
+          "blue",
+          "crimson"
         ]
       },
       "shapeSet": {
@@ -1551,33 +1552,41 @@
       },
       "cyclePeriod": {
         "type": "range",
+        "value": 14,
         "min": 4,
         "max": 40,
         "step": 1,
-        "value": 14,
         "integer": true
       },
       "morphTime": {
         "type": "range",
+        "value": 1.5,
         "min": 0.3,
         "max": 5,
         "step": 0.1,
-        "value": 1.5,
         "integer": false
+      },
+      "showGraticule": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "pendulum_wave": {
     "title": "Pendulum Wave",
-    "hint": "Pendulums of progressively shorter period swinging in and out of phase \u2014 travelling waves that periodically snap back into perfect sync.",
+    "hint": "A kinetic museum physics sculpture in pure text: uncoupled pendulums with graduated periods swing through travelling sine waves, double helices, and synchronized alignments. Switch between 3D Braille brass gantry with selectable viewing angles and classic 2D view.",
     "params": {
       "speed": {
         "type": "range",
+        "value": 0.25,
         "min": 0.05,
         "max": 1,
         "step": 0.025,
-        "value": 0.25,
         "integer": false
       },
       "palette": {
@@ -1587,35 +1596,63 @@
           "spectrum",
           "warm",
           "cool",
+          "brass",
           "mono"
+        ]
+      },
+      "viewMode": {
+        "type": "select",
+        "value": "3d",
+        "options": [
+          "3d",
+          "2d"
+        ]
+      },
+      "viewAngle": {
+        "type": "select",
+        "value": "three_quarter",
+        "options": [
+          "three_quarter",
+          "end_on",
+          "side",
+          "overhead",
+          "orbit"
         ]
       },
       "pendulumCount": {
         "type": "range",
+        "value": 18,
         "min": 8,
         "max": 24,
         "step": 1,
-        "value": 18,
         "integer": true
       },
       "cycleTime": {
         "type": "range",
+        "value": 8,
         "min": 4,
         "max": 16,
         "step": 0.5,
-        "value": 8,
         "integer": false
       },
       "swingAngle": {
         "type": "range",
+        "value": 0.55,
         "min": 0.1,
         "max": 0.8,
         "step": 0.05,
-        "value": 0.4,
         "integer": false
+      },
+      "showRibbon": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "glitch_field": {
     "title": "Glitch Field",
@@ -1732,38 +1769,14 @@
   },
   "attractor": {
     "title": "Attractor",
-    "hint": "A particle tracing a real strange-attractor equation \u2014 Lorenz butterfly and R\u00f6ssler ribbon rendered as speed-weighted ASCII glyphs through a slowly rotating 3D camera.",
+    "hint": "Chaos Observatory in pure text: six iconic 3D strange attractors (Lorenz, R\u00f6ssler, Aizawa, Thomas, Dadras, Halvorsen) integrated via RK4 and rendered as continuous, depth-shaded glowing 2x4 Braille ribbons with racing twin manifolds and live telemetry.",
     "params": {
       "speed": {
         "type": "range",
+        "value": 1,
         "min": 0.2,
         "max": 4,
         "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "cycleTime": {
-        "type": "range",
-        "min": 10,
-        "max": 60,
-        "step": 1,
-        "value": 30,
-        "integer": true
-      },
-      "trailLength": {
-        "type": "range",
-        "min": 200,
-        "max": 2000,
-        "step": 50,
-        "value": 800,
-        "integer": true
-      },
-      "rotationSpeed": {
-        "type": "range",
-        "min": 0,
-        "max": 0.5,
-        "step": 0.01,
-        "value": 0.1,
         "integer": false
       },
       "palette": {
@@ -1773,11 +1786,57 @@
           "ice",
           "ember",
           "spectrum",
+          "aurora",
           "mono"
+        ]
+      },
+      "system": {
+        "type": "select",
+        "value": "cycle",
+        "options": [
+          "cycle",
+          "lorenz",
+          "rossler",
+          "aizawa",
+          "thomas",
+          "dadras",
+          "halvorsen"
+        ]
+      },
+      "cycleTime": {
+        "type": "range",
+        "value": 28,
+        "min": 10,
+        "max": 60,
+        "step": 1,
+        "integer": true
+      },
+      "trailLength": {
+        "type": "range",
+        "value": 1400,
+        "min": 400,
+        "max": 2400,
+        "step": 100,
+        "integer": true
+      },
+      "rotationSpeed": {
+        "type": "range",
+        "value": 0.18,
+        "min": 0,
+        "max": 0.6,
+        "step": 0.02,
+        "integer": false
+      },
+      "showHud": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
         ]
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "crystals": {
     "title": "Crystals",
