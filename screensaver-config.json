@@ -90,9 +90,13 @@
       "params": {
         "speed": 1,
         "palette": "classic",
-        "maxIter": 64,
-        "charset": "classic",
-        "autoJump": 1
+        "fractal": "mandelbrot",
+        "charset": "braille",
+        "maxIter": 128,
+        "colorCycle": 0.6,
+        "autoJump": 1,
+        "glowIntensity": 1,
+        "showHud": 1
       }
     },
     {
@@ -187,9 +191,13 @@
       "params": {
         "speed": 1,
         "palette": "spring",
+        "rules": "classic",
+        "glyphStyle": "organic",
         "cellSize": 16,
         "density": 0.35,
-        "reseedMode": "mixed"
+        "reseedMode": "mixed",
+        "trailFade": 1,
+        "glowIntensity": 1
       }
     },
     {
@@ -233,7 +241,10 @@
         "gustFrequency": 1,
         "doublePendulum": 0,
         "soundType": "bell",
-        "pitch": 1
+        "pitch": 2,
+        "atmosphere": "twilight",
+        "acousticRipples": 1,
+        "glowIntensity": 1
       }
     },
     {
@@ -243,8 +254,11 @@
       "params": {
         "speed": 1,
         "palette": "vinylBlack",
+        "plinthStyle": "walnut",
+        "rpm": "33",
         "dustDensity": 1,
-        "lampGlow": 1
+        "lampGlow": 1,
+        "crackle": 1
       }
     },
     {
@@ -330,7 +344,10 @@
         "palette": "classic",
         "flowIntensity": 1,
         "eruptionRate": 1,
-        "smokeDensity": 1
+        "smokeDensity": 1,
+        "lightning": 1,
+        "cycleTime": 3,
+        "glowIntensity": 1
       }
     },
     {
@@ -367,10 +384,12 @@
       "params": {
         "speed": 1,
         "palette": "terminal",
+        "signalMode": "cycle",
         "density": 0.8,
         "corruptionRate": 0.2,
         "scanBands": 3,
-        "chaos": 1
+        "chaos": 1,
+        "glowIntensity": 1
       }
     },
     {

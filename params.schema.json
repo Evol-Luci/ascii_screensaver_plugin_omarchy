@@ -427,7 +427,7 @@
   },
   "mandelbrot": {
     "title": "Mandelbrot",
-    "hint": "Zooming ASCII fractal with auto-jumping boundary regions.",
+    "hint": "A continuous deep-zoom fractal observatory in pure text: smooth high-bailout coloring, cardioid fast-skip, curated float64 landmarks from Seahorse Valley to Mini-Brots, exponential zoom with crossfade, Mandelbrot, animated Julia, and Burning Ship modes, 2x4 Braille and contour charsets, and seven palettes.",
     "params": {
       "speed": {
         "type": "range",
@@ -442,28 +442,50 @@
         "value": "classic",
         "options": [
           "classic",
+          "cosmic",
           "fire",
           "ocean",
           "neon",
+          "copper",
           "mono"
         ]
       },
-      "maxIter": {
-        "type": "range",
-        "min": 16,
-        "max": 256,
-        "step": 16,
-        "value": 64,
-        "integer": true
+      "fractal": {
+        "type": "select",
+        "value": "mandelbrot",
+        "options": [
+          "mandelbrot",
+          "julia",
+          "burningShip",
+          "cycle"
+        ]
       },
       "charset": {
         "type": "select",
-        "value": "classic",
+        "value": "braille",
         "options": [
+          "braille",
+          "contours",
           "classic",
           "blocks",
           "dots"
         ]
+      },
+      "maxIter": {
+        "type": "range",
+        "min": 32,
+        "max": 512,
+        "step": 16,
+        "value": 128,
+        "integer": true
+      },
+      "colorCycle": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 0.6,
+        "integer": false
       },
       "autoJump": {
         "type": "select",
@@ -472,9 +494,25 @@
           0,
           1
         ]
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "showHud": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "pipes": {
     "title": "Pipes",
@@ -940,7 +978,7 @@
   },
   "gameoflife": {
     "title": "Game of Life",
-    "hint": "Conway cells rendered as growing and wilting garden glyphs.",
+    "hint": "A living cellular-automaton petri dish in pure text: age-colored births, mature cells, and calm elders with smooth phosphor glider wakes across six rule sets (Classic, HighLife, Day and Night, Brian Brain, Seeds, or cycle), smart multi-period stagnation recovery, four glyph styles including 2x4 Braille, and six palettes.",
     "params": {
       "speed": {
         "type": "range",
@@ -956,8 +994,32 @@
         "options": [
           "spring",
           "autumn",
+          "bioluminescent",
+          "amber",
           "neon",
           "mono"
+        ]
+      },
+      "rules": {
+        "type": "select",
+        "value": "classic",
+        "options": [
+          "classic",
+          "highlife",
+          "daynight",
+          "briansbrain",
+          "seeds",
+          "cycle"
+        ]
+      },
+      "glyphStyle": {
+        "type": "select",
+        "value": "organic",
+        "options": [
+          "organic",
+          "ascii",
+          "blocks",
+          "braille"
         ]
       },
       "cellSize": {
@@ -970,9 +1032,9 @@
       },
       "density": {
         "type": "range",
-        "min": 0,
-        "max": 1,
-        "step": 0.01,
+        "min": 0.05,
+        "max": 0.85,
+        "step": 0.05,
         "value": 0.35,
         "integer": false
       },
@@ -980,13 +1042,30 @@
         "type": "select",
         "value": "mixed",
         "options": [
-          "random",
+          "mixed",
           "classic",
-          "mixed"
+          "random",
+          "symmetric"
         ]
+      },
+      "trailFade": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "sandmandala": {
     "title": "Sand Mandala",
@@ -1146,7 +1225,7 @@
   },
   "windchimes": {
     "title": "Wind Chimes",
-    "hint": "Hanging chime tubes swaying as damped pendulums in a gusty breeze, with proximity glint flashes and synthesized bell tones (press M to toggle sound).",
+    "hint": "A serene porch-eave windchime sanctuary in pure text: wooden veranda rafters, depth-sorted cylindrical chime tubes, coupled single or double-pendulum clapper with M-key Web Audio chimes, fluttering tanzaku paper sail, concentric acoustic ripples, drifting wind ribbons, and twilight fireflies across seven material palettes.",
     "params": {
       "speed": {
         "type": "range",
@@ -1161,9 +1240,11 @@
         "value": "bronze",
         "options": [
           "bronze",
+          "brass",
           "silver",
           "bamboo",
           "glass",
+          "iron",
           "mono"
         ]
       },
@@ -1211,18 +1292,44 @@
       },
       "pitch": {
         "type": "range",
-        "min": 2,
+        "min": 0.5,
         "max": 5,
         "step": 0.05,
         "value": 2,
         "integer": false
+      },
+      "atmosphere": {
+        "type": "select",
+        "value": "twilight",
+        "options": [
+          "twilight",
+          "day",
+          "night",
+          "cycle"
+        ]
+      },
+      "acousticRipples": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "vinyl": {
-    "title": "Vinyl Spin",
-    "hint": "Spinning turntable with a rotating groove sheen, procedural radial label, tracking tonearm, and lamplit dust motes.",
+    "title": "Vinyl Turntable",
+    "hint": "A tactile lo-fi audiophile turntable in pure monospace text: walnut, brushed metal, or midnight plinth with strobed platter dots, concentric micro-grooves catching an anisotropic bow-tie sheen, rotating center label, articulated S-shaped tonearm, warm desk-lamp bloom, drifting dust motes, and subtle stylus crackle across six pressing palettes.",
     "params": {
       "speed": {
         "type": "range",
@@ -1237,10 +1344,28 @@
         "value": "vinylBlack",
         "options": [
           "vinylBlack",
-          "red",
-          "blue",
-          "gold",
+          "amber",
+          "cobalt",
+          "sage",
+          "cherry",
           "mono"
+        ]
+      },
+      "plinthStyle": {
+        "type": "select",
+        "value": "walnut",
+        "options": [
+          "walnut",
+          "metal",
+          "midnight"
+        ]
+      },
+      "rpm": {
+        "type": "select",
+        "value": "33",
+        "options": [
+          "33",
+          "45"
         ]
       },
       "dustDensity": {
@@ -1258,9 +1383,17 @@
         "step": 0.1,
         "value": 1,
         "integer": false
+      },
+      "crackle": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "waterfall": {
     "title": "Waterfall",
@@ -1648,8 +1781,8 @@
     "version": "2.0.0"
   },
   "volcano": {
-    "title": "Volcanic Flow",
-    "hint": "Night mountain with a glowing crater, lava flowing down a fixed channel, eruption sparks, and a rising smoke plume.",
+    "title": "Volcano",
+    "hint": "A living stratovolcano in pure text: terraced basalt ridges and a calm obsidian lake beneath a starry sky, cycling from smoldering fumaroles through explosive Strombolian lava fountains, ballistic magma bombs, branching cooling lava rivers, and turbulent ash plumes lit by dirty-thunderstorm volcanic lightning.",
     "params": {
       "speed": {
         "type": "range",
@@ -1666,7 +1799,7 @@
           "classic",
           "sulfur",
           "obsidian",
-          "blueFlame",
+          "neon",
           "mono"
         ]
       },
@@ -1693,9 +1826,33 @@
         "step": 0.1,
         "value": 1,
         "integer": false
+      },
+      "lightning": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "cycleTime": {
+        "type": "range",
+        "min": 0,
+        "max": 15,
+        "step": 0.5,
+        "value": 3,
+        "integer": false
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "oscilloscope": {
     "title": "Oscilloscope",
@@ -1859,7 +2016,7 @@
   },
   "glitch_field": {
     "title": "Glitch Field",
-    "hint": "A broken digital reality — a character grid torn by drifting corruption bands, RGB split, scanline tearing and packet loss.",
+    "hint": "Structured mainframe signal degradation in pure text: telemetry meters, scrolling hex dumps, and live carrier waveforms alternate between calm signal lock and violent sync-tear cascades with palette-aware chromatic aberration, datamosh corruption blocks, and CRT scanline bloom.",
     "params": {
       "speed": {
         "type": "range",
@@ -1876,7 +2033,19 @@
           "terminal",
           "amber",
           "vapor",
+          "broadcast",
+          "cobalt",
           "mono"
+        ]
+      },
+      "signalMode": {
+        "type": "select",
+        "value": "cycle",
+        "options": [
+          "cycle",
+          "telemetry",
+          "hexdump",
+          "waveform"
         ]
       },
       "density": {
@@ -1910,9 +2079,17 @@
         "step": 0.1,
         "value": 1,
         "integer": false
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
       }
     },
-    "version": "1.0.0"
+    "version": "2.0.0"
   },
   "cyber_deck": {
     "title": "Cyber Deck",

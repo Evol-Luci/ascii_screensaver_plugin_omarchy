@@ -11,6 +11,7 @@
 // something different in one animation, OVERRIDES wins.
 var DESCRIPTIONS = {
   atmosphereColor: "Tint of the hazy shell drawn around the planet's edge.",
+  acousticRipples: "Brightness of concentric sound-wave ripples radiating when the clapper strikes a tube.",
   atmosphere: "Mountain air mood: cycle through snowfall, fireflies and starlight, or pin one.",
   atmosphereDensity: "How thick the atmosphere looks. 0 removes it entirely.",
   atmosphereDirection: "Which way the cloud bands drift. Negative reverses them.",
@@ -31,11 +32,13 @@ var DESCRIPTIONS = {
   chimeCount: "Number of hanging tubes in the set.",
   clouds: "Coverage and thickness of the animated cloud deck above the planet surface.",
   cohesion: "How strongly each bird steers toward the centre of its flock.",
+  colorCycle: "Speed of continuous palette cycling across the escape-time bands.",
   combJellies: "Include drifting ctenophores with iridescent rainbow cilia waves.",
   complexity: "Number of layered harmonics in the traced curve.",
   condensation: "How much moisture beads and runs on the inside of the glass.",
   corruption: "How much the terminal output glitches and garbles.",
   corruptionRate: "How frequently fresh corruption is injected into the field.",
+  crackle: "Frequency of delicate stylus crackle sparks and harmonic wave accents on the record.",
   crackleIntensity: "How often the fire pops and throws sparks.",
   cyclePeriod: "Seconds spent on each traced shape before moving to the next.",
   cycleTime: "Seconds for one full cycle.",
@@ -65,6 +68,7 @@ var DESCRIPTIONS = {
   flowIntensity: "How fast and far the lava flows run down the slope.",
   flowMode: "Fluid choreography: cycle through vortex pairs, colliding jets, Kármán wakes, rising thermals, and symmetric blooms — or pin one.",
   forestSilhouette: "Draw a treeline behind the campfire.",
+  fractal: "Choose Mandelbrot, animated Julia, Burning Ship, or cycle through all three.",
   glowColor: "Colour of the gas discharge inside the tubes.",
   glowIntensity: "Strength of the soft halo around bright areas.",
   glowworms: "Show hanging Waitomo-style bioluminescent glowworm silk threads.",
@@ -101,6 +105,7 @@ var DESCRIPTIONS = {
   planetColor: "Surface palette of the planet.",
   planetLabels: "Display antique astronomical markers alongside orbiting worlds.",
   planetSize: "How much of the frame the planet fills.",
+  plinthStyle: "Turntable deck finish: warm walnut woodgrain, brushed metal, or midnight slate.",
   plantDensity: "How many plants grow inside the terrarium.",
   poisoningSpeed: "How fast the cathode-poisoning routine cycles the unused digits.",
   predator: "Introduce a hunter that scatters the flock.",
@@ -117,6 +122,8 @@ var DESCRIPTIONS = {
   rings: "Draw a ring system around the planet.",
   riverReflection: "Render shimmering river water reflections and floating lotus krathong lanterns.",
   rotationSpeed: "How fast the camera orbits the attractor.",
+  rpm: "Platter playback speed (33 or 45 RPM) controlling angular velocity and strobe pattern.",
+  rules: "Cellular automaton rule set: Classic, HighLife, Day and Night, Brian's Brain, Seeds, or cycle.",
   scanBands: "Number of horizontal scan bands tearing across the field.",
   scanlines: "Overlay subtle horizontal cathode-ray scanlines across the terminal.",
   scrollSpeed: "How fast text scrolls up the terminal.",
@@ -133,6 +140,7 @@ var DESCRIPTIONS = {
   showRibbon: "Connect neighboring pendulum bobs with a glowing Braille phase-wave curve.",
   showSeconds: "Display a seconds pair alongside hours and minutes.",
   showTrails: "Draw faint orbital tracks and fading wakes behind each planet.",
+  signalMode: "Underlying mainframe layout: telemetry meters, scrolling hex dump, carrier waveform, or cycle.",
   smokeColor: "Tint of the rising smoke.",
   smokeDensity: "How thick and opaque the smoke is.",
   smokeLifespan: "How long each wisp of smoke lingers before dissipating.",
@@ -153,6 +161,7 @@ var DESCRIPTIONS = {
   timeFormat: "Choose 24-hour military time or 12-hour clock with AM/PM indicator.",
   tracery: "Gothic stonework pattern: radial Gothic, curved Flamboyant, or animated Kaleidoscope.",
   trailLength: "How many points of the path stay visible behind the moving tip.",
+  trailFade: "Persistence of luminous phosphor wakes left behind moving cells.",
   trainLength: "Number of passenger coaches pulled behind the steam locomotive.",
   tubeColons: "Show lit colons between the tube pairs.",
   tubeStyle: "Shape of the tube housings.",
@@ -192,16 +201,22 @@ var OVERRIDES = {
   },
   gameoflife: {
     speed: "How quickly generations advance.",
-    density: "Fraction of cells alive in the starting board."
+    density: "Fraction of cells alive in the starting board.",
+    palette: "Colony color theme: spring, autumn, bioluminescent, amber, neon, or monochrome.",
+    glyphStyle: "Cell rendering style: organic symbols, classic ASCII, blocks, or 2x4 Braille.",
+    reseedMode: "Starting pattern style: mixed, classic, random soup, or 4-fold symmetric."
   },
   pipes: {
     density: "How many pipes grow through the scene at once."
   },
   glitch_field: {
-    density: "How much of the frame is covered in glitching characters."
+    density: "How much of the frame is covered in glitching characters.",
+    palette: "CRT signal theme: terminal, amber, vapor, broadcast, cobalt, or monochrome."
   },
   mandelbrot: {
-    speed: "How fast the view zooms into the fractal."
+    speed: "How fast the view zooms into the fractal.",
+    palette: "Color ramp: classic, cosmic, fire, ocean, neon, copper, or monochrome.",
+    showHud: "Display the active landmark name and exponential magnification factor."
   },
   terrarium: {
     cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day.",
@@ -222,6 +237,20 @@ var OVERRIDES = {
   },
   fluid: {
     palette: "Fluid dye theme: plasma, ocean, fire, neon, sumi-e ink, or monochrome."
+  },
+  vinyl: {
+    palette: "Record pressing colour: classic black, amber, cobalt, sage, cherry, or monochrome.",
+    speed: "Playback speed multiplier for rotation, dust drift, and tonearm tracking."
+  },
+  volcano: {
+    palette: "Volcanic theme: classic magma, blue sulfur, obsidian twilight, neon, or monochrome.",
+    lightning: "Frequency of dirty-thunderstorm lightning bolts inside the ash plume.",
+    cycleTime: "Minutes per eruption cycle. 0 holds a continuous active eruption."
+  },
+  windchimes: {
+    palette: "Chime material: bronze, brass, silver, bamboo, glass, iron, or monochrome.",
+    doublePendulum: "Use a chaotic double pendulum for the central striker clapper.",
+    atmosphere: "Porch sky mood: twilight, day, night, or gentle cycle."
   },
   moon: {
     cycleTime: "Minutes for the moon to pass through a whole month of phases. 0 keeps tonight's real moon.",
