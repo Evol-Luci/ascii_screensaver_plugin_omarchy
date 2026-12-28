@@ -89,6 +89,10 @@ Item {
     stateView.setText(text)
   }
 
+  function usesAudioFeed(name) {
+    return name === "spectrum" || name === "reel_to_reel"
+  }
+
   function launch() {
     if (!root.shouldRun) return
     root._lastStateText = ""
@@ -98,7 +102,7 @@ Item {
       root._launchedAnimation, root.stateFile,
       String(Math.round(root.slot.width)), String(Math.round(root.slot.height))
     ]
-    if (root._launchedAnimation === "spectrum") {
+    if (root.usesAudioFeed(root._launchedAnimation)) {
       argv.push(root.audioStateFile)
       audioFeedProcess.command = [root.pluginDir + "/bin/ascii-screensaver-audio-feed", root.audioStateFile]
       audioFeedProcess.running = true

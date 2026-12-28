@@ -1,13 +1,14 @@
 #!/usr/bin/env python3
-"""Live system-audio FFT feed for the built-in `spectrum` ASCII screensaver.
+"""Live system-audio stereo + FFT feed for audio-reactive ASCII screensavers.
 
-Captures mono 16-bit 44.1 kHz PCM from PipeWire's default sink monitor via
+Captures stereo 16-bit 44.1 kHz PCM from PipeWire's default sink monitor via
 stock `parec` (falling back to `pw-cat --record`), computes 32 log-spaced
-frequency bands using a pure-stdlib radix-2 FFT, and atomically updates a
-small JSONP file (`window.__audioUpdate({...});`) at ~30 fps.
+frequency bands (mono sum) using a pure-stdlib radix-2 FFT plus true stereo
+RMS and peak levels (`levelL`, `levelR`, `peakL`, `peakR`), and atomically
+updates a small JSONP file (`window.__audioUpdate({...});`) at ~30 fps.
 
-Zero third-party packages required; runs only while `spectrum` is active or
-being previewed.
+Zero third-party packages required; runs only while an audio-reactive animation
+(such as `spectrum` or `reel_to_reel`) is active or being previewed.
 """
 
 import cmath
@@ -104,7 +105,7 @@ def build_capture_argv() -> list[str] | None:
             "parec",
             "--format=s16le",
             f"--rate={SAMPLE_RATE}",
-            "--channels=1",
+            "--channels=2",
             "--latency-msec=30",
             "-d",
             "@DEFAULT_MONITOR@",
@@ -115,7 +116,7 @@ def build_capture_argv() -> list[str] | None:
             "--record",
             "--format=s16",
             f"--rate={SAMPLE_RATE}",
-            "--channels=1",
+            "--channels=2",
             "-",
         ]
     return None
@@ -131,7 +132,19 @@ def main() -> int:
 
     argv = build_capture_argv()
     if argv is None:
-        write_jsonp(out_path, {"active": False, "ts": int(time.time() * 1000), "level": 0.0, "bands": [0.0] * NUM_BANDS})
+        write_jsonp(
+            out_path,
+            {
+                "active": False,
+                "ts": int(time.time() * 1000),
+                "level": 0.0,
+                "levelL": 0.0,
+                "levelR": 0.0,
+                "peakL": 0.0,
+                "peakR": 0.0,
+                "bands": [0.0] * NUM_BANDS,
+            },
+        )
         return 1
 
     running = True
@@ -151,12 +164,28 @@ def main() -> int:
     band_bins = build_band_bins(FFT_SIZE, SAMPLE_RATE, NUM_BANDS)
     ring = [0.0] * FFT_SIZE
     smoothed = [0.0] * NUM_BANDS
+    level_l = 0.0
+    level_r = 0.0
+    peak_l = 0.0
+    peak_r = 0.0
     agc_peak = 0.08
     last_active_ts = 0.0
-    chunk_bytes = HOP_SAMPLES * 2
-    unpack_fmt = f"<{HOP_SAMPLES}h"
+    chunk_bytes = HOP_SAMPLES * 4  # stereo (2 channels * 2 bytes)
+    unpack_fmt = f"<{HOP_SAMPLES * 2}h"
 
-    write_jsonp(out_path, {"active": False, "ts": int(time.time() * 1000), "level": 0.0, "bands": [0.0] * NUM_BANDS})
+    write_jsonp(
+        out_path,
+        {
+            "active": False,
+            "ts": int(time.time() * 1000),
+            "level": 0.0,
+            "levelL": 0.0,
+            "levelR": 0.0,
+            "peakL": 0.0,
+            "peakR": 0.0,
+            "bands": [0.0] * NUM_BANDS,
+        },
+    )
 
     try:
         proc = subprocess.Popen(
@@ -171,17 +200,33 @@ def main() -> int:
             if not raw or len(raw) < chunk_bytes:
                 break
             ints = struct.unpack(unpack_fmt, raw)
-            # Keep the most recent FFT_SIZE samples
-            tail = ints[-FFT_SIZE:]
+            # Keep the most recent FFT_SIZE interleaved stereo frames
+            tail = ints[-(FFT_SIZE * 2):]
             scale = 1.0 / 32768.0
             sum_sq = 0.0
-            for idx, v in enumerate(tail):
-                fv = v * scale
-                ring[idx] = fv
-                sum_sq += fv * fv
+            sum_sq_l = 0.0
+            sum_sq_r = 0.0
+            raw_peak_l = 0.0
+            raw_peak_r = 0.0
+            for idx in range(FFT_SIZE):
+                lv = tail[idx * 2] * scale
+                rv = tail[idx * 2 + 1] * scale
+                mv = 0.5 * (lv + rv)
+                ring[idx] = mv
+                sum_sq += mv * mv
+                sum_sq_l += lv * lv
+                sum_sq_r += rv * rv
+                al = abs(lv)
+                ar = abs(rv)
+                if al > raw_peak_l:
+                    raw_peak_l = al
+                if ar > raw_peak_r:
+                    raw_peak_r = ar
             rms = math.sqrt(sum_sq / FFT_SIZE)
+            rms_l = math.sqrt(sum_sq_l / FFT_SIZE)
+            rms_r = math.sqrt(sum_sq_r / FFT_SIZE)
             now = time.monotonic()
-            if rms > NOISE_FLOOR_RMS:
+            if max(rms, rms_l, rms_r) > NOISE_FLOOR_RMS:
                 last_active_ts = now
             active = (now - last_active_ts) <= ACTIVE_HOLD_SEC
 
@@ -204,10 +249,28 @@ def main() -> int:
                     else:
                         smoothed[i] = smoothed[i] * 0.72 + norm * 0.28
                 level = min(1.0, rms * 6.0)
+                target_l = min(1.0, rms_l * 6.0)
+                target_r = min(1.0, rms_r * 6.0)
+                if target_l > level_l:
+                    level_l = level_l * 0.35 + target_l * 0.65
+                else:
+                    level_l = level_l * 0.72 + target_l * 0.28
+                if target_r > level_r:
+                    level_r = level_r * 0.35 + target_r * 0.65
+                else:
+                    level_r = level_r * 0.72 + target_r * 0.28
+                inst_pk_l = min(1.0, raw_peak_l * 1.4)
+                inst_pk_r = min(1.0, raw_peak_r * 1.4)
+                peak_l = max(inst_pk_l, peak_l * 0.84)
+                peak_r = max(inst_pk_r, peak_r * 0.84)
             else:
                 for i in range(NUM_BANDS):
                     smoothed[i] *= 0.8
                 level = 0.0
+                level_l *= 0.75
+                level_r *= 0.75
+                peak_l *= 0.75
+                peak_r *= 0.75
 
             write_jsonp(
                 out_path,
@@ -215,6 +278,10 @@ def main() -> int:
                     "active": active,
                     "ts": int(time.time() * 1000),
                     "level": round(level, 4),
+                    "levelL": round(level_l, 4),
+                    "levelR": round(level_r, 4),
+                    "peakL": round(peak_l, 4),
+                    "peakR": round(peak_r, 4),
                     "bands": [round(v, 4) for v in smoothed],
                 },
             )
