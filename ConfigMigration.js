@@ -65,12 +65,44 @@ function clampWeight(value) {
   return r;
 }
 
+function sortAnimationsForSidebar(names, config, userConfigExists, titlesMap) {
+  if (!Array.isArray(names)) return [];
+  var items = names.slice().map(function(name) {
+    var entry = resolveEntry(config, name, userConfigExists);
+    var weight = (entry && entry.weight !== undefined && entry.weight !== null)
+      ? clampWeight(entry.weight) : 5;
+    var enabled = entry ? (entry.enabled !== false) : true;
+    var title = String((titlesMap && titlesMap[name]) || name).toLowerCase();
+    return {
+      name: name,
+      isSpectrum: name === "spectrum",
+      weight: weight,
+      enabled: enabled,
+      title: title
+    };
+  });
+
+  items.sort(function(a, b) {
+    if (a.isSpectrum !== b.isSpectrum) return a.isSpectrum ? 1 : -1;
+    if (a.weight !== b.weight) return b.weight - a.weight;
+    if (a.enabled !== b.enabled) return (a.enabled ? 0 : 1) - (b.enabled ? 0 : 1);
+    if (a.title < b.title) return -1;
+    if (a.title > b.title) return 1;
+    if (a.name < b.name) return -1;
+    if (a.name > b.name) return 1;
+    return 0;
+  });
+
+  return items.map(function(item) { return item.name; });
+}
+
 if (typeof module !== "undefined") {
   module.exports = {
     FORMER_BUILTINS: FORMER_BUILTINS,
     isFormerBuiltin: isFormerBuiltin,
     findMissingEnabledLegacy: findMissingEnabledLegacy,
     resolveEntry: resolveEntry,
-    clampWeight: clampWeight
+    clampWeight: clampWeight,
+    sortAnimationsForSidebar: sortAnimationsForSidebar
   };
 }

@@ -49,6 +49,22 @@ Item {
     return all
   }
 
+  readonly property var sidebarAnimationNames: {
+    var names = root.animationNames
+    var titles = ({})
+    for (var i = 0; i < names.length; i++) {
+      var id = names[i]
+      var s = root.userSchema[id] || root.schema[id]
+      titles[id] = (s && s.title) ? s.title : ParamMeta.formatLabel(id)
+    }
+    return ConfigMigration.sortAnimationsForSidebar(
+      names,
+      root.persistedConfig,
+      root.userConfigExists,
+      titles
+    )
+  }
+
   // Prefer user/Marketplace schema over bundled built-in schema so a newer
   // Marketplace download can override an older bundled animation's params/copy.
   function schemaFor(name) {
@@ -512,7 +528,7 @@ Item {
               }
 
               Repeater {
-                model: root.animationNames
+                model: root.sidebarAnimationNames
 
                 delegate: SidebarRow {
                   required property string modelData

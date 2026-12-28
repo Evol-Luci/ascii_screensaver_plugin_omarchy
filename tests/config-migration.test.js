@@ -104,4 +104,122 @@ check("clampWeight >20 -> 20", M.clampWeight(29), 20);
 check("clampWeight rounds float", M.clampWeight(7.6), 8);
 check("clampWeight NaN -> 5", M.clampWeight("nope"), 5);
 
+// 11. sortAnimationsForSidebar: descending weight, highest at top
+check("sort descending by weight",
+  M.sortAnimationsForSidebar(
+    ["low", "mid", "high", "zero", "top"],
+    {
+      animations: [
+        { name: "low", enabled: true, weight: 1 },
+        { name: "mid", enabled: true, weight: 5 },
+        { name: "high", enabled: true, weight: 9 },
+        { name: "zero", enabled: true, weight: 0 },
+        { name: "top", enabled: true, weight: 10 }
+      ]
+    },
+    true,
+    {}
+  ),
+  ["top", "high", "mid", "low", "zero"]
+);
+
+// 12. sortAnimationsForSidebar: spectrum pinned at bottom even with max weight 20
+check("spectrum pinned at bottom when weight is 20",
+  M.sortAnimationsForSidebar(
+    ["spectrum", "low", "zero", "top"],
+    {
+      animations: [
+        { name: "spectrum", enabled: true, weight: 20 },
+        { name: "low", enabled: true, weight: 1 },
+        { name: "zero", enabled: true, weight: 0 },
+        { name: "top", enabled: true, weight: 10 }
+      ]
+    },
+    true,
+    {}
+  ),
+  ["top", "low", "zero", "spectrum"]
+);
+
+// 13. sortAnimationsForSidebar: spectrum pinned at bottom when tied at weight 0
+check("spectrum pinned at bottom when tied at weight 0",
+  M.sortAnimationsForSidebar(
+    ["spectrum", "alpha", "zeta"],
+    {
+      animations: [
+        { name: "spectrum", enabled: true, weight: 0 },
+        { name: "alpha", enabled: false, weight: 0 },
+        { name: "zeta", enabled: false, weight: 0 }
+      ]
+    },
+    true,
+    {}
+  ),
+  ["alpha", "zeta", "spectrum"]
+);
+
+// 14. sortAnimationsForSidebar: equal-weight tie-breaking (enabled before disabled, then title case-insensitive)
+check("tie-break enabled before disabled then display title",
+  M.sortAnimationsForSidebar(
+    ["m_dis", "z_en", "a_dis", "b_en"],
+    {
+      animations: [
+        { name: "m_dis", enabled: false, weight: 5 },
+        { name: "z_en", enabled: true, weight: 5 },
+        { name: "a_dis", enabled: false, weight: 5 },
+        { name: "b_en", enabled: true, weight: 5 }
+      ]
+    },
+    true,
+    { m_dis: "Moon", z_en: "zebra", a_dis: "aurora", b_en: "Bonsai" }
+  ),
+  ["b_en", "z_en", "a_dis", "m_dis"]
+);
+
+// 15. sortAnimationsForSidebar: missing config entry uses resolveEntry defaults
+check("missing entry uses default weight 5 and enabled from userConfigExists",
+  M.sortAnimationsForSidebar(
+    ["missing_id", "cfg_en_5", "cfg_dis_5", "high"],
+    {
+      animations: [
+        { name: "cfg_en_5", enabled: true, weight: 5 },
+        { name: "cfg_dis_5", enabled: false, weight: 5 },
+        { name: "high", enabled: true, weight: 8 }
+      ]
+    },
+    true,
+    { missing_id: "Alpha", cfg_en_5: "Beta", cfg_dis_5: "Gamma", high: "High" }
+  ),
+  ["high", "cfg_en_5", "missing_id", "cfg_dis_5"]
+);
+
+check("missing entry enabled on fresh config",
+  M.sortAnimationsForSidebar(
+    ["missing_id", "cfg_en_5", "cfg_dis_5"],
+    {
+      animations: [
+        { name: "cfg_en_5", enabled: true, weight: 5 },
+        { name: "cfg_dis_5", enabled: false, weight: 5 }
+      ]
+    },
+    false,
+    { missing_id: "Alpha", cfg_en_5: "Beta", cfg_dis_5: "Gamma" }
+  ),
+  ["missing_id", "cfg_en_5", "cfg_dis_5"]
+);
+
+// 16. sortAnimationsForSidebar: does not mutate input array
+var originalOrder = ["spectrum", "c", "a", "b"];
+var sortedOrder = M.sortAnimationsForSidebar(
+  originalOrder,
+  { animations: [{ name: "b", enabled: true, weight: 10 }] },
+  true,
+  {}
+);
+check("input array not mutated", originalOrder, ["spectrum", "c", "a", "b"]);
+check("sorted copy returned", sortedOrder, ["b", "a", "c", "spectrum"]);
+
+// 17. sortAnimationsForSidebar: non-array returns empty array
+check("non-array returns []", M.sortAnimationsForSidebar(null, {}, true, {}), []);
+
 console.log("PASS — " + passed + "/" + passed + " checks passed");
