@@ -104,10 +104,13 @@
       "params": {
         "speed": 1,
         "palette": "plasma",
+        "flowMode": "cycle",
+        "glyphStyle": "hybrid",
         "resolution": "medium",
-        "diffusion": 0.0006,
-        "viscosity": 0,
-        "dyeFade": 0.984
+        "turbulence": 1,
+        "viscosity": 0.15,
+        "dyeFade": 1,
+        "glowIntensity": 1
       }
     },
     {
@@ -276,12 +279,14 @@
       "params": {
         "speed": 1.0,
         "palette": "tropical",
-        "fishCount": 10,
+        "fishCount": 14,
         "kelpDensity": 1.0,
         "bubbleRate": 1.0,
+        "caustics": 1.0,
         "cycleTime": 8.0,
         "predatorRate": 1.0,
-        "feedRate": 1.0
+        "feedRate": 1.0,
+        "wildlife": 1.0
       }
     },
     {

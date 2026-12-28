@@ -61,10 +61,12 @@ var DESCRIPTIONS = {
   flockSize: "Number of birds in the flock.",
   flowDensity: "How much water is falling. Higher values make a fuller sheet.",
   flowIntensity: "How fast and far the lava flows run down the slope.",
+  flowMode: "Fluid choreography: cycle through vortex pairs, colliding jets, Kármán wakes, rising thermals, and symmetric blooms — or pin one.",
   forestSilhouette: "Draw a treeline behind the campfire.",
   glowColor: "Colour of the gas discharge inside the tubes.",
   glowIntensity: "Strength of the soft halo around bright areas.",
   glowworms: "Show hanging Waitomo-style bioluminescent glowworm silk threads.",
+  glyphStyle: "Character style for shading the fluid: hybrid flow and vortex glyphs, classic density ASCII, fine 2x4 Braille wisps, or directional streamlines.",
   growthCycle: "Loop replants and regrows the terrarium; static holds it fully grown.",
   gustFrequency: "How often a gust arrives to set the chimes moving.",
   harmonics: "Cymatic standing-wave symmetry mode (4, 6, 8, or 12-fold, or cycle smoothly).",
@@ -147,6 +149,7 @@ var DESCRIPTIONS = {
   trainLength: "Number of passenger coaches pulled behind the steam locomotive.",
   tubeColons: "Show lit colons between the tube pairs.",
   tubeStyle: "Shape of the tube housings.",
+  turbulence: "Strength of vorticity confinement that preserves curling eddies and fine swirl detail.",
   vessel: "Japanese stoneware ceramic silhouette — cycle through forms or hold one.",
   viewAngle: "Camera viewing angle in 3D mode (3/4 gallery, down-the-barrel, broadside, overhead, or orbit).",
   viewMode: "Switch between the 3D kinetic brass gantry sculpture and classic flat 2D view.",
@@ -190,7 +193,14 @@ var OVERRIDES = {
     cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day."
   },
   aquarium: {
-    cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day."
+    cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day.",
+    palette: "Reef biome and lighting mood: tropical, deepsea, freshwater, twilight, bioluminescent, neon, or monochrome.",
+    kelpDensity: "How lushly kelp, seagrass, and reef corals grow across the tank.",
+    caustics: "Brightness of sunlit water shafts, surface shimmer, and dancing seabed caustics.",
+    wildlife: "How often sea turtles, manta rays, seahorses, jellies, and sand crabs appear."
+  },
+  fluid: {
+    palette: "Fluid dye theme: plasma, ocean, fire, neon, sumi-e ink, or monochrome."
   },
   moon: {
     cycleTime: "Minutes for the moon to pass through a whole month of phases. 0 keeps tonight's real moon.",
