@@ -2,10 +2,11 @@
 
 *Last updated: September 26, 2026*
 
-A living, growing screensaver for [Omarchy](https://omarchy.org): thirty
-hand-built ASCII animations — aquariums, terrariums, starling murmurations, a
-bonsai that grows through the seasons, the real moon among the zodiac — plus a
-community **Marketplace** where anyone can publish more.
+A living, growing screensaver for [Omarchy](https://omarchy.org): fifteen
+curated built-in ASCII animations — aquariums, terrariums, starling murmurations,
+a bonsai that grows through the seasons, the real moon among the zodiac, crystal
+caverns, and a live audio visualizer — plus a community **Marketplace** where you
+can install 16+ additional upgraded animations and community creations.
 
 Each animation is a small, self-contained web page drawn entirely in text
 characters. The plugin handles everything around it: when to start, which
@@ -18,8 +19,9 @@ where you tune it all with a live preview.
 
 ## Flagship Animations
 
-All 30 built-in animations are enabled out of the box. These ten flagships are
-weighted to come up most often:
+All 15 built-in animations are enabled out of the box with equal weight (`5`).
+Ten highlights are shown below, alongside **boids**, **crystals**, **moon**,
+**spectrum** (live audio visualizer), and **spiderweb**:
 
 | Animation | Preview | Description |
 | --- | --- | --- |
@@ -34,11 +36,12 @@ weighted to come up most often:
 | **terrarium** | ![terrarium](screenshots/terrarium.gif) | A closed glass ecosystem: plants grow, seed and decay, fungi recycle the litter, and a small food web and an ant colony cycle through it under days and seasons. |
 | **thunderstorm** | ![thunderstorm](screenshots/thunderstorm.gif) | A storm with a life: it gathers, breaks, peaks and clears to a rainbow, with branching bolts and gusting rain. Each palette is its own place — plains, tropical coast, desert or arctic. |
 
-The other 20 — including **murmuration** (boids), **moon**, **campfire**,
-**waterfall** and **spider web** — play less often; raise any animation's
-weight, or turn it off, in the settings panel. The Marketplace adds more:
-**dna**, **fireworks**, **galaxy**, **matrix**, **ocean** and whatever the
-community builds next.
+Sixteen additional upgraded v2.0.0 animations — including **blackhole**,
+**fluid**, **planet**, **vinyl**, **volcano**, **jellyfish**, **campfire**,
+**waterfall**, **mandelbrot**, **gameoflife**, **glitch_field**, **attractor**,
+**crawl**, **cyber_deck**, **oscilloscope**, and **windchimes** — are available
+on demand from the Marketplace, along with community additions like **dna**,
+**fireworks**, **galaxy**, **matrix**, **ocean**, and more.
 
 ---
 

@@ -4,309 +4,9 @@
   "selectedAnimation": "bonsai",
   "animations": [
     {
-      "name": "bonsai",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "speed": 1,
-        "palette": "natural",
-        "leafDensity": 1,
-        "holdTime": 300
-      }
-    },
-    {
-      "name": "moon",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "silver",
-        "stars": 200,
-        "floaterFreq": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "crawl",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "gold",
-        "episode": -1,
-        "stars": 200,
-        "ships": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "blackhole",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "gargantua",
-        "diskSize": 1,
-        "inclination": 0.24,
-        "jets": 1,
-        "lensing": 1,
-        "glowIntensity": 1,
-        "stars": 180
-      }
-    },
-    {
-      "name": "nixie",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "glowColor": "amber",
-        "tubeStyle": "classic",
-        "chassis": "walnut",
-        "timeFormat": "24h",
-        "showSeconds": 1,
-        "showDate": 1,
-        "tubeColons": 0,
-        "flickerIntensity": 1,
-        "poisoningSpeed": 1.5,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "aurora",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "speed": 1,
-        "palette": "northern",
-        "bands": 3,
-        "brightness": 1,
-        "stars": 150
-      }
-    },
-    {
-      "name": "mandelbrot",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "classic",
-        "fractal": "mandelbrot",
-        "charset": "braille",
-        "maxIter": 128,
-        "colorCycle": 0.6,
-        "autoJump": 1,
-        "glowIntensity": 1,
-        "showHud": 1
-      }
-    },
-    {
-      "name": "pipes",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "speed": 1,
-        "palette": "green",
-        "density": 1,
-        "fading": 1,
-        "spawnRate": 1
-      }
-    },
-    {
-      "name": "fluid",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "plasma",
-        "flowMode": "cycle",
-        "glyphStyle": "hybrid",
-        "resolution": "medium",
-        "turbulence": 1,
-        "viscosity": 0.15,
-        "dyeFade": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "thunderstorm",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "intensity": 1,
-        "wind": 1,
-        "lightning": 1,
-        "palette": "tempest"
-      }
-    },
-    {
-      "name": "incense",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "speed": 1,
-        "smokeDensity": 1,
-        "smokeLifespan": 2,
-        "smokeColor": "white",
-        "windDirection": 0.5,
-        "windSpeed": 1,
-        "randomization": 1
-      }
-    },
-    {
-      "name": "campfire",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "warm",
-        "flameHeight": 1,
-        "emberRate": 1,
-        "crackleIntensity": 1,
-        "forestSilhouette": 1
-      }
-    },
-    {
-      "name": "planet",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "planetColor": "earth",
-        "planetSize": 1,
-        "rings": 1,
-        "atmosphereColor": "cyan",
-        "atmosphereDensity": 1,
-        "atmosphereTurbulence": 1,
-        "atmosphereDirection": 0.5,
-        "aurora": 1,
-        "clouds": 1,
-        "moons": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "gameoflife",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "spring",
-        "rules": "classic",
-        "glyphStyle": "organic",
-        "cellSize": 16,
-        "density": 0.35,
-        "reseedMode": "mixed",
-        "trailFade": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "sandmandala",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "speed": 1,
-        "palette": "tibetan",
-        "symmetry": 8,
-        "complexity": "intricate",
-        "glyphStyle": "hybrid",
-        "holdTime": 12,
-        "dissolveStyle": "cycle",
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "boids",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "birds",
-        "flockSize": 60,
-        "cohesion": 1,
-        "separation": 1,
-        "predator": 1,
-        "predatorSpeed": 1
-      }
-    },
-    {
-      "name": "windchimes",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "bronze",
-        "chimeCount": 5,
-        "windStrength": 1,
-        "gustFrequency": 1,
-        "doublePendulum": 0,
-        "soundType": "bell",
-        "pitch": 2,
-        "atmosphere": "twilight",
-        "acousticRipples": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "vinyl",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "vinylBlack",
-        "plinthStyle": "walnut",
-        "rpm": "33",
-        "dustDensity": 1,
-        "lampGlow": 1,
-        "crackle": 1
-      }
-    },
-    {
-      "name": "waterfall",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "clear",
-        "flowDensity": 1,
-        "mistIntensity": 1,
-        "rainbow": 1
-      }
-    },
-    {
-      "name": "jellyfish",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "blue",
-        "jellyfishCount": 6,
-        "glowIntensity": 1,
-        "driftCurrents": 1,
-        "combJellies": 1
-      }
-    },
-    {
-      "name": "terrarium",
-      "enabled": true,
-      "weight": 9,
-      "params": {
-        "speed": 1,
-        "palette": "mossy",
-        "vessel": "jar",
-        "plantDensity": 3,
-        "condensation": 1,
-        "growthCycle": "loop",
-        "cycleTime": 8,
-        "seasonTime": 24,
-        "faunaRate": 1,
-        "predatorRate": 1
-      }
-    },
-    {
       "name": "aquarium",
       "enabled": true,
-      "weight": 9,
+      "weight": 5,
       "params": {
         "speed": 1,
         "palette": "tropical",
@@ -321,9 +21,167 @@
       }
     },
     {
+      "name": "aurora",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "aurora",
+        "bands": 3,
+        "brightness": 1,
+        "stars": 150,
+        "activity": 1
+      }
+    },
+    {
+      "name": "boids",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "birds",
+        "flockSize": 150,
+        "cohesion": 1,
+        "separation": 1,
+        "predator": 1,
+        "predatorSpeed": 1.35,
+        "cycleTime": 8
+      }
+    },
+    {
+      "name": "bonsai",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "natural",
+        "leafDensity": 1,
+        "holdTime": 360,
+        "style": "random",
+        "seasonTime": 15
+      }
+    },
+    {
+      "name": "crystals",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "amethyst",
+        "poolGlow": 1,
+        "dripRate": 1,
+        "density": 1,
+        "glowworms": 1
+      }
+    },
+    {
+      "name": "incense",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "smokeDensity": 1,
+        "smokeLifespan": 1,
+        "smokeColor": "warm",
+        "windDirection": 0,
+        "windSpeed": 0.3,
+        "randomization": 0.8,
+        "stickCount": 3,
+        "glowIntensity": 1,
+        "breath": 1
+      }
+    },
+    {
+      "name": "moon",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "silver",
+        "stars": 120,
+        "floaterFreq": 1,
+        "glowIntensity": 1,
+        "cycleTime": 12,
+        "constellations": 1,
+        "captions": 1
+      }
+    },
+    {
+      "name": "nixie",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "glowColor": "amber",
+        "tubeStyle": "classic",
+        "chassis": "walnut",
+        "timeFormat": "24h",
+        "showSeconds": 1,
+        "showDate": 1,
+        "tubeColons": 0,
+        "flickerIntensity": 1,
+        "poisoningSpeed": 1.5,
+        "glowIntensity": 1
+      }
+    },
+    {
+      "name": "pendulum_wave",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 0.25,
+        "palette": "spectrum",
+        "viewMode": "3d",
+        "viewAngle": "three_quarter",
+        "pendulumCount": 18,
+        "cycleTime": 8,
+        "swingAngle": 0.55,
+        "showRibbon": 1
+      }
+    },
+    {
+      "name": "pipes",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "blue",
+        "density": 6,
+        "fading": 1,
+        "spawnRate": 1
+      }
+    },
+    {
+      "name": "sandmandala",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "speed": 1,
+        "palette": "tibetan",
+        "symmetry": 8,
+        "complexity": "intricate",
+        "glyphStyle": "hybrid",
+        "holdTime": 12,
+        "dissolveStyle": "cycle",
+        "glowIntensity": 1
+      }
+    },
+    {
+      "name": "spectrum",
+      "enabled": true,
+      "weight": 5,
+      "params": {
+        "style": "random",
+        "palette": "neon",
+        "speed": 1,
+        "sensitivity": 1.2,
+        "bars": 32,
+        "peaks": 0.7
+      }
+    },
+    {
       "name": "spiderweb",
-      "enabled": false,
-      "weight": 1,
+      "enabled": true,
+      "weight": 5,
       "params": {
         "speed": 1,
         "palette": "moonlit",
@@ -336,110 +194,32 @@
       }
     },
     {
-      "name": "volcano",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "classic",
-        "flowIntensity": 1,
-        "eruptionRate": 1,
-        "smokeDensity": 1,
-        "lightning": 1,
-        "cycleTime": 3,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "oscilloscope",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "complexity": 3,
-        "phosphorDecay": 0.92,
-        "noise": 0.2,
-        "palette": "phosphor",
-        "shapeSet": "all",
-        "cyclePeriod": 14,
-        "morphTime": 1.5
-      }
-    },
-    {
-      "name": "pendulum_wave",
+      "name": "terrarium",
       "enabled": true,
-      "weight": 9,
+      "weight": 5,
       "params": {
         "speed": 1,
-        "palette": "spectrum",
-        "pendulumCount": 18,
+        "palette": "mossy",
+        "vessel": "jar",
+        "plantDensity": 3,
+        "condensation": 1,
+        "growthCycle": "loop",
         "cycleTime": 8,
-        "swingAngle": 0.4
+        "seasonTime": 24,
+        "faunaRate": 1,
+        "predatorRate": 1
       }
     },
     {
-      "name": "glitch_field",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "terminal",
-        "signalMode": "cycle",
-        "density": 0.8,
-        "corruptionRate": 0.2,
-        "scanBands": 3,
-        "chaos": 1,
-        "glowIntensity": 1
-      }
-    },
-    {
-      "name": "cyber_deck",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "terminalStyle": "amber",
-        "corruption": 0.2,
-        "bootCycle": 1,
-        "scrollSpeed": 8,
-        "scanlines": 1
-      }
-    },
-    {
-      "name": "attractor",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "cycleTime": 30,
-        "trailLength": 800,
-        "rotationSpeed": 0.1,
-        "palette": "ice"
-      }
-    },
-    {
-      "name": "crystals",
-      "enabled": false,
-      "weight": 1,
-      "params": {
-        "speed": 1,
-        "palette": "cave",
-        "growthRate": 1,
-        "poolGlow": 1,
-        "glowworms": 1
-      }
-    },
-    {
-      "name": "spectrum",
+      "name": "thunderstorm",
       "enabled": true,
-      "weight": 9,
+      "weight": 5,
       "params": {
-        "style": "random",
-        "palette": "neon",
-        "speed": 1,
-        "sensitivity": 1.2,
-        "bars": 32,
-        "peaks": 0.7
+        "intensity": 1,
+        "wind": 0.3,
+        "lightning": 1,
+        "palette": "tempest",
+        "cycleTime": 4
       }
     }
   ]
