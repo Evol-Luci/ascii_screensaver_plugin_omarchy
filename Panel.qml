@@ -7,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "ConfigPaths.js" as ConfigPaths
+import "ConfigMigration.js" as ConfigMigration
 import "ParamMeta.js" as ParamMeta
 
 Item {
@@ -24,6 +25,8 @@ Item {
   property var userSchema: ({})
   property var persistedConfig: ({ enabled: true, mode: "random", selectedAnimation: "terrarium", animations: [] })
   property bool configLoaded: false
+  property bool userConfigExists: false
+  property bool _legacyMigrationRun: false
   // Config text waiting for its directory to be created (first save only).
   property string _pendingConfigText: ""
 
@@ -147,11 +150,7 @@ Item {
   // config — creating entries during binding evaluation causes both stale
   // renders and binding loops.
   function entryFor(name) {
-    var list = root.persistedConfig.animations || []
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].name === name) return list[i]
-    }
-    return { name: name, enabled: true, weight: 2, params: ({}) }
+    return ConfigMigration.resolveEntry(root.persistedConfig, name, root.userConfigExists)
   }
 
   // Mutating counterpart, only ever called from an edit handler.
@@ -160,7 +159,7 @@ Item {
     for (var i = 0; i < list.length; i++) {
       if (list[i] && list[i].name === name) return list[i]
     }
-    var created = { name: name, enabled: true, weight: 2, params: ({}) }
+    var created = { name: name, enabled: true, weight: 5, params: ({}) }
     list.push(created)
     root.persistedConfig.animations = list
     return created
@@ -172,7 +171,7 @@ Item {
   }
 
   function setAnimationWeight(name, weight) {
-    ensureEntry(name).weight = weight
+    ensureEntry(name).weight = ConfigMigration.clampWeight(weight)
     commit()
   }
 
@@ -250,11 +249,10 @@ Item {
         return "Always on audio · " + settings
       }
       if (root.randomMode && Number(entry.weight) === 0) return "Never picked · " + settings
-      if (root.randomMode) return "Audio · Weight " + Number(entry.weight || 0) + " · " + settings
+      if (root.randomMode) return "Audio · " + settings
       return "Audio only · " + settings
     }
     if (root.randomMode && Number(entry.weight) === 0) return "Never picked · " + settings
-    if (root.randomMode) return "Weight " + Number(entry.weight || 0) + " · " + settings
     return settings
   }
 
@@ -286,19 +284,41 @@ Item {
     path: ConfigPaths.userConfigPath()
     watchChanges: true
     printErrors: false
-    onLoaded: root.parsePersistedConfig(text())
-    onLoadFailed: function(error) { bundledConfigFile.reload() }
+    onLoaded: {
+      root.userConfigExists = true
+      root.parsePersistedConfig(text())
+      if (!root._legacyMigrationRun) {
+        root._legacyMigrationRun = true
+        legacyMigrationProcess.running = true
+      }
+    }
+    onLoadFailed: function(error) {
+      if (!root.userConfigExists) bundledConfigFile.reload()
+    }
     onFileChanged: reload()
   }
 
   FileView {
     id: bundledConfigFile
     path: ConfigPaths.bundledConfigPath(root.pluginDir)
-    watchChanges: true
+    watchChanges: false
     printErrors: false
-    onLoaded: root.parsePersistedConfig(text())
+    onLoaded: {
+      if (root.userConfigExists) return
+      root.parsePersistedConfig(text())
+    }
     onLoadFailed: function(error) { root.configLoaded = true }
-    onFileChanged: reload()
+  }
+
+  Process {
+    id: legacyMigrationProcess
+    running: false
+    command: ["bash", root.pluginDir + "/bin/ascii-screensaver-migrate-legacy"]
+    stdout: StdioCollector { id: legacyMigrationOutput }
+    onExited: function(code) {
+      var n = parseInt(String(legacyMigrationOutput.text || "0").trim(), 10)
+      if (code === 0 && n > 0) userAnimLoader.scan()
+    }
   }
 
   UserAnimationLoader {
@@ -432,7 +452,7 @@ Item {
         Item {
           Layout.fillHeight: true
           Layout.fillWidth: window.narrow
-          Layout.preferredWidth: window.narrow ? -1 : Style.space(248)
+          Layout.preferredWidth: window.narrow ? -1 : Style.space(276)
           visible: !window.narrow || root.selection === ""
 
           ScrollView {
@@ -505,6 +525,13 @@ Item {
                   subtitle: root.sidebarSubtitle(modelData)
                   selected: root.selection === modelData
                   dimmed: root.entryFor(modelData).enabled === false
+                  showWeightControl: root.randomMode
+                    && !(modelData === "spectrum" && (root.persistedConfig.spectrumAudioMode || "rotation") === "always")
+                  weight: {
+                    var e = root.entryFor(modelData)
+                    return e && e.weight !== undefined ? ConfigMigration.clampWeight(e.weight) : 5
+                  }
+                  onWeightEdited: function(w) { root.setAnimationWeight(modelData, w) }
                   onClicked: root.selection = modelData
                 }
               }
@@ -713,7 +740,9 @@ Item {
                     var updated = Object.assign({}, root.userSchema)
                     updated[animId] = schemaEntry
                     root.userSchema = updated
-                    root.ensureEntry(animId)
+                    var installedEntry = root.ensureEntry(animId)
+                    installedEntry.enabled = true
+                    if (!installedEntry.weight || installedEntry.weight <= 0) installedEntry.weight = 5
                     root.commit()
                   }
                   onAnimationUninstalled: function(animId) {

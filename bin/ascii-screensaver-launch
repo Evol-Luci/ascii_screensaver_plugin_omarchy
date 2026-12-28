@@ -98,7 +98,7 @@ else
       ANIMATION="terrarium"
     fi
   else
-    mapfile -t ROWS < <(jq -r --argjson audio "$AUDIO_PLAYING" '
+    mapfile -t RAW_ROWS < <(jq -r --argjson audio "$AUDIO_PLAYING" '
       .animations[]
       | select((.enabled != false) and ((.weight // 0) > 0))
       | select($audio == 1 or .name != "spectrum")
@@ -106,13 +106,15 @@ else
       | @tsv
     ' "$CONFIG_FILE")
 
-    # Existing user configs created before `spectrum` existed won't have a
-    # spectrum entry yet; include it with default weight 9 when audio plays
-    # unless the user explicitly uninstalled or disabled it.
-    if [[ "$AUDIO_PLAYING" -eq 1 && "$SPECTRUM_HAS_ENTRY" != "true" && "$SPECTRUM_REMOVED" != "true" ]] \
-        && [[ -f "${PLUGIN_ROOT}/animations/spectrum/index.html" ]]; then
-      ROWS+=($'spectrum\t9')
-    fi
+    # Only include animations actually present on disk so uninstalled or
+    # missing entries in an older user config never skew random selection.
+    ROWS=()
+    for row in "${RAW_ROWS[@]}"; do
+      name="${row%%$'\t'*}"
+      if [[ -f "${PLUGIN_ROOT}/animations/${name}/index.html" ]] || [[ -f "${USER_ANIMATIONS_DIR}/${name}/index.html" ]]; then
+        ROWS+=("$row")
+      fi
+    done
 
     if [[ ${#ROWS[@]} -eq 0 ]]; then
       ANIMATION="terrarium"
@@ -139,7 +141,8 @@ else
   fi
 
   if [[ ! -f "${PLUGIN_ROOT}/animations/${ANIMATION}/index.html" ]] && [[ ! -f "${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html" ]]; then
-    ANIMATION="terrarium"
+    fallback=$(find "${PLUGIN_ROOT}/animations" -mindepth 2 -maxdepth 2 -name index.html 2>/dev/null | head -n 1 | xargs -r dirname | xargs -r basename)
+    ANIMATION="${fallback:-terrarium}"
   fi
 fi
 

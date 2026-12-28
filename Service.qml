@@ -133,6 +133,8 @@ Item {
   property var visualizerWindows: ({})
   property var visualizerMonitors: []
   property var ourConfig: ({})
+  property bool userConfigExists: false
+  property bool _legacyMigrationRun: false
 
   function secondsFromConfig(value, fallback) {
     return IdleModel.secondsFromConfig(value, fallback)
@@ -548,19 +550,36 @@ Item {
     path: ConfigPaths.userConfigPath()
     watchChanges: true
     printErrors: false
-    onLoaded: root.parseOurConfig(text())
-    onLoadFailed: function(error) { bundledConfigFile.reload() }
+    onLoaded: {
+      root.userConfigExists = true
+      root.parseOurConfig(text())
+      if (!root._legacyMigrationRun) {
+        root._legacyMigrationRun = true
+        legacyMigrationProcess.running = true
+      }
+    }
+    onLoadFailed: function(error) {
+      if (!root.userConfigExists) bundledConfigFile.reload()
+    }
     onFileChanged: reload()
   }
 
   FileView {
     id: bundledConfigFile
     path: ConfigPaths.bundledConfigPath(root.pluginDir)
-    watchChanges: true
+    watchChanges: false
     printErrors: false
-    onFileChanged: reload()
-    onLoaded: root.parseOurConfig(text())
+    onLoaded: {
+      if (root.userConfigExists) return
+      root.parseOurConfig(text())
+    }
     onLoadFailed: function(error) { root.ourConfig = ({}) }
+  }
+
+  Process {
+    id: legacyMigrationProcess
+    running: false
+    command: ["bash", root.pluginDir + "/bin/ascii-screensaver-migrate-legacy"]
   }
 
   Process {
