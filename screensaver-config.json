@@ -33,7 +33,10 @@
       "params": {
         "speed": 1,
         "palette": "gold",
-        "episode": -1
+        "episode": -1,
+        "stars": 200,
+        "ships": 1,
+        "glowIntensity": 1
       }
     },
     {
@@ -42,10 +45,13 @@
       "weight": 1,
       "params": {
         "speed": 1,
-        "palette": "fire",
+        "palette": "gargantua",
         "diskSize": 1,
+        "inclination": 0.24,
         "jets": 1,
-        "inclination": 0.5
+        "lensing": 1,
+        "glowIntensity": 1,
+        "stars": 180
       }
     },
     {
@@ -53,12 +59,16 @@
       "enabled": true,
       "weight": 9,
       "params": {
-        "glowColor": "orange",
-        "flickerIntensity": 1,
-        "poisoningSpeed": 1,
-        "showSeconds": 1,
+        "glowColor": "amber",
         "tubeStyle": "classic",
-        "tubeColons": 1
+        "chassis": "walnut",
+        "timeFormat": "24h",
+        "showSeconds": 1,
+        "showDate": 1,
+        "tubeColons": 0,
+        "flickerIntensity": 1,
+        "poisoningSpeed": 1.5,
+        "glowIntensity": 1
       }
     },
     {
@@ -143,11 +153,11 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "warm",
-        "flameHeight": 1.0,
-        "emberRate": 1.0,
-        "crackleIntensity": 1.0,
+        "flameHeight": 1,
+        "emberRate": 1,
+        "crackleIntensity": 1,
         "forestSilhouette": 1
       }
     },
@@ -160,11 +170,14 @@
         "planetColor": "earth",
         "planetSize": 1,
         "rings": 1,
-        "atmosphereColor": "blue",
+        "atmosphereColor": "cyan",
         "atmosphereDensity": 1,
         "atmosphereTurbulence": 1,
         "atmosphereDirection": 0.5,
-        "aurora": 1
+        "aurora": 1,
+        "clouds": 1,
+        "moons": 1,
+        "glowIntensity": 1
       }
     },
     {
@@ -187,8 +200,11 @@
         "speed": 1,
         "palette": "tibetan",
         "symmetry": 8,
-        "holdTime": 300,
-        "dissolveStyle": "wind"
+        "complexity": "intricate",
+        "glyphStyle": "hybrid",
+        "holdTime": 12,
+        "dissolveStyle": "cycle",
+        "glowIntensity": 1
       }
     },
     {
@@ -210,14 +226,14 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "bronze",
         "chimeCount": 5,
-        "windStrength": 1.0,
-        "gustFrequency": 1.0,
+        "windStrength": 1,
+        "gustFrequency": 1,
         "doublePendulum": 0,
         "soundType": "bell",
-        "pitch": 1.0
+        "pitch": 1
       }
     },
     {
@@ -225,10 +241,10 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "vinylBlack",
-        "dustDensity": 1.0,
-        "lampGlow": 1.0
+        "dustDensity": 1,
+        "lampGlow": 1
       }
     },
     {
@@ -236,10 +252,10 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "clear",
-        "flowDensity": 1.0,
-        "mistIntensity": 1.0,
+        "flowDensity": 1,
+        "mistIntensity": 1,
         "rainbow": 1
       }
     },
@@ -248,11 +264,11 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "blue",
         "jellyfishCount": 6,
-        "glowIntensity": 1.0,
-        "driftCurrents": 1.0,
+        "glowIntensity": 1,
+        "driftCurrents": 1,
         "combJellies": 1
       }
     },
@@ -261,15 +277,16 @@
       "enabled": true,
       "weight": 9,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "mossy",
-        "plantDensity": 1,
-        "condensation": 1.0,
+        "vessel": "jar",
+        "plantDensity": 3,
+        "condensation": 1,
         "growthCycle": "loop",
-        "cycleTime": 8.0,
-        "seasonTime": 24.0,
-        "faunaRate": 1.0,
-        "predatorRate": 1.0
+        "cycleTime": 8,
+        "seasonTime": 24,
+        "faunaRate": 1,
+        "predatorRate": 1
       }
     },
     {
@@ -277,16 +294,16 @@
       "enabled": true,
       "weight": 9,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "tropical",
         "fishCount": 14,
-        "kelpDensity": 1.0,
-        "bubbleRate": 1.0,
-        "caustics": 1.0,
-        "cycleTime": 8.0,
-        "predatorRate": 1.0,
-        "feedRate": 1.0,
-        "wildlife": 1.0
+        "kelpDensity": 1,
+        "bubbleRate": 1,
+        "caustics": 1,
+        "cycleTime": 8,
+        "predatorRate": 1,
+        "feedRate": 1,
+        "wildlife": 1
       }
     },
     {
@@ -294,14 +311,14 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "moonlit",
         "pacing": "medium",
-        "webSway": 1.0,
-        "dewDensity": 1.0,
-        "preyRate": 1.0,
-        "predatorRate": 1.0,
-        "moonGlow": 1.0
+        "webSway": 1,
+        "dewDensity": 1,
+        "preyRate": 1,
+        "predatorRate": 1,
+        "moonGlow": 1
       }
     },
     {
@@ -309,11 +326,11 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "classic",
-        "flowIntensity": 1.0,
-        "eruptionRate": 1.0,
-        "smokeDensity": 1.0
+        "flowIntensity": 1,
+        "eruptionRate": 1,
+        "smokeDensity": 1
       }
     },
     {
@@ -321,7 +338,7 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "complexity": 3,
         "phosphorDecay": 0.92,
         "noise": 0.2,
@@ -336,10 +353,10 @@
       "enabled": true,
       "weight": 9,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "spectrum",
         "pendulumCount": 18,
-        "cycleTime": 8.0,
+        "cycleTime": 8,
         "swingAngle": 0.4
       }
     },
@@ -348,12 +365,12 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "terminal",
         "density": 0.8,
         "corruptionRate": 0.2,
         "scanBands": 3,
-        "chaos": 1.0
+        "chaos": 1
       }
     },
     {
@@ -361,7 +378,7 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "terminalStyle": "amber",
         "corruption": 0.2,
         "bootCycle": 1,
@@ -374,7 +391,7 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "cycleTime": 30,
         "trailLength": 800,
         "rotationSpeed": 0.1,
@@ -386,10 +403,10 @@
       "enabled": false,
       "weight": 1,
       "params": {
-        "speed": 1.0,
+        "speed": 1,
         "palette": "cave",
-        "growthRate": 1.0,
-        "poolGlow": 1.0,
+        "growthRate": 1,
+        "poolGlow": 1,
         "glowworms": 1
       }
     },
@@ -400,7 +417,7 @@
       "params": {
         "style": "random",
         "palette": "neon",
-        "speed": 1.0,
+        "speed": 1,
         "sensitivity": 1.2,
         "bars": 32,
         "peaks": 0.7

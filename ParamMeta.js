@@ -27,7 +27,9 @@ var DESCRIPTIONS = {
   cellSize: "Pixel size of one cell. Smaller cells mean a larger, denser grid.",
   chaos: "Overall instability. Higher values distort the field more violently.",
   charset: "Which characters are used to shade the fractal, darkest to lightest.",
+  chassis: "Base housing material supporting the clock tubes, or floating glass only.",
   chimeCount: "Number of hanging tubes in the set.",
+  clouds: "Coverage and thickness of the animated cloud deck above the planet surface.",
   cohesion: "How strongly each bird steers toward the centre of its flock.",
   combJellies: "Include drifting ctenophores with iridescent rainbow cilia waves.",
   complexity: "Number of layered harmonics in the traced curve.",
@@ -80,10 +82,12 @@ var DESCRIPTIONS = {
   lampGlow: "Brightness of the lamp lighting the turntable.",
   lanternCount: "How many rising sky lanterns fill the river valley night.",
   leafDensity: "How thickly leaves fill the branches.",
+  lensing: "Strength of gravitational light bending, back-disk arches, and Einstein-ring star warp.",
   lightning: "How frequently lightning strikes.",
   lilyPads: "Show floating lily pads and blooming lotus flowers.",
   maxIter: "Detail limit for the fractal. Higher resolves finer structure but costs more.",
   mistIntensity: "How much spray hangs in the air at the base of the fall.",
+  moons: "Number of phase-shaded orbiting companion moons passing around the planet.",
   moonGlow: "Brightness of the moonlight falling across the web.",
   morphTime: "Seconds spent morphing from one shape into the next.",
   noise: "Amount of signal noise jittering the trace.",
@@ -121,6 +125,8 @@ var DESCRIPTIONS = {
   separation: "How hard each bird steers away from its neighbours to avoid crowding.",
   shadowDrift: "How widely the submerged Shadow Twin wanders before re-integrating with the light.",
   shapeSet: "Which family of shapes the trace cycles through.",
+  ships: "Frequency of distant ASCII starship flybys with flickering ion trails. 0 disables them.",
+  showDate: "Display the current day and date strip beneath the clock base.",
   showGears: "Render the meshing brass clockwork gear train and armillary meridian arch.",
   showGraticule: "Show the engraved ASCII CRT measurement grid and live frequency telemetry.",
   showHud: "Display the active strange attractor equation, parameters, and 3D axes.",
@@ -144,6 +150,7 @@ var DESCRIPTIONS = {
   terminalStyle: "Phosphor colour of the terminal.",
   thoughtRipples: "How frequently falling thought-drops send ripples across the mirror pool.",
   tilt: "Camera inclination from dramatic low-angle to overhead planetarium view.",
+  timeFormat: "Choose 24-hour military time or 12-hour clock with AM/PM indicator.",
   tracery: "Gothic stonework pattern: radial Gothic, curved Flamboyant, or animated Kaleidoscope.",
   trailLength: "How many points of the path stay visible behind the moving tip.",
   trainLength: "Number of passenger coaches pulled behind the steam locomotive.",
@@ -174,7 +181,14 @@ var OVERRIDES = {
     seasonTime: "Seconds per season. One day passes each season."
   },
   crawl: {
-    speed: "How fast the text crawls up the screen."
+    speed: "How fast the text crawls up the screen.",
+    palette: "Typography and nebula colour: gold, cyan, crimson, emerald, or monochrome."
+  },
+  blackhole: {
+    palette: "Accretion disk heat ramp: gargantua, fire, m87, cool quasar, UV plasma, or monochrome."
+  },
+  planet: {
+    planetColor: "World type: earth, mars, ice, gas giant, lava, ocean, exoplanet, or monochrome."
   },
   gameoflife: {
     speed: "How quickly generations advance.",
@@ -190,7 +204,14 @@ var OVERRIDES = {
     speed: "How fast the view zooms into the fractal."
   },
   terrarium: {
-    cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day."
+    cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day.",
+    seasonTime: "Minutes for a full year of seasons. 0 holds the current season.",
+    vessel: "Glass enclosure silhouette: corked bell jar, Victorian Wardian case, or dome cloche.",
+    palette: "Ecosystem mood: mossy, tropical, desert, autumn, bioluminescent, Victorian, or monochrome."
+  },
+  nixie: {
+    poisoningSpeed: "How frequently the clock runs a cascading slot-machine anti-poisoning sweep. 0 disables it.",
+    tubeColons: "Enclose the blinking neon separator bulbs inside slender glass colon tubes."
   },
   aquarium: {
     cycleTime: "Minutes for one full day-night cycle. 0 holds a fixed time of day.",
@@ -244,7 +265,11 @@ var OVERRIDES = {
     cycleTime: "Seconds spent on one attractor before switching to another."
   },
   sandmandala: {
-    speed: "How quickly the monks lay down new sand."
+    speed: "How quickly the monks lay down new sand.",
+    palette: "Mineral pigment theme: tibetan, temple, desert, ocean, jewel, indigo, or monochrome.",
+    complexity: "Detail level of lotus rings, palace gates, and braided borders.",
+    glyphStyle: "Stippling character set: hybrid sacred symbols, pure ASCII, or fine 2x4 Braille.",
+    holdTime: "Seconds the finished mandala is held before dissolving."
   },
   spectrum: {
     style: "Visualizer style: rising equalizer bars, mirrored horizon, flowing waveform ribbons, circular radial burst — or a different one each launch.",
