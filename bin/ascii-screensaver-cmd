@@ -99,8 +99,8 @@ fi
 # authors never write their own: from the animation's manifest.json when it
 # has one (marketplace installs), else from the bundled params.schema.json.
 # The viewer renders these as plain text, never HTML.
+MANIFEST="$(dirname "$ANIM_DIR")/manifest.json"
 if command -v jq &>/dev/null; then
-  MANIFEST="$(dirname "$ANIM_DIR")/manifest.json"
   META_PARAMS=""
   if [[ -f "$MANIFEST" ]]; then
     META_PARAMS=$(jq -r '
@@ -122,6 +122,14 @@ fi
 
 AUDIO_FEED_PID=""
 
+needs_audio_feed() {
+  [[ "$ANIMATION" == "spectrum" || "$ANIMATION" == "reel_to_reel" ]] && return 0
+  if [[ -n "${MANIFEST:-}" && -f "$MANIFEST" ]] && command -v jq &>/dev/null; then
+    jq -e '.audioReactive == true' "$MANIFEST" >/dev/null 2>&1 && return 0
+  fi
+  return 1
+}
+
 exit_screensaver() {
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null \
     || hyprctl keyword cursor:invisible false &>/dev/null || true
@@ -129,8 +137,8 @@ exit_screensaver() {
     kill "$AUDIO_FEED_PID" 2>/dev/null || true
   fi
   pkill -f "animations/${ANIMATION}/index.html" 2>/dev/null
-  if [[ "$ANIMATION" == "spectrum" ]]; then
-    pkill -f "ascii-screensaver-audio-feed" 2>/dev/null || true
+  if needs_audio_feed; then
+    pkill -f "[a]scii-screensaver-audio-feed" 2>/dev/null || true
   fi
   exit 0
 }
@@ -145,10 +153,10 @@ mkdir -p "$RUN_DIR"
 CHROMIUM_USER_DATA_DIR="$(mktemp -d "${RUN_DIR}/${ANIMATION}-XXXXXXXX")"
 CHROMIUM_ERROR_LOG="${RUN_DIR}/chromium-errors.log"
 
-if [[ "$ANIMATION" == "spectrum" && -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
+if needs_audio_feed && [[ -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
   AUDIO_STATE_FILE="${RUN_DIR}/audio-state.js"
   HTML_URL="${HTML_URL}&audioState=${AUDIO_STATE_FILE}"
-  if ! pgrep -f "ascii-screensaver-audio-feed" >/dev/null 2>&1; then
+  if ! pgrep -f "[a]scii-screensaver-audio-feed" >/dev/null 2>&1; then
     "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
     AUDIO_FEED_PID=$!
   fi

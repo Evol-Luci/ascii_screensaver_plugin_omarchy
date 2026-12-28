@@ -132,6 +132,10 @@
                 active: !!data.active,
                 ts: Number(data.ts) || 0,
                 level: Number(data.level) || 0,
+                levelL: Number.isFinite(data.levelL) ? Number(data.levelL) : undefined,
+                levelR: Number.isFinite(data.levelR) ? Number(data.levelR) : undefined,
+                peakL: Number.isFinite(data.peakL) ? Number(data.peakL) : undefined,
+                peakR: Number.isFinite(data.peakR) ? Number(data.peakR) : undefined,
                 bands: Array.isArray(data.bands) ? data.bands : [],
             }, '*');
         };
