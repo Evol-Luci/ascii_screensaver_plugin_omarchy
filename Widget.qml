@@ -128,6 +128,7 @@ BarWidget {
 
           Text {
             text: "\uDB84\uDD04"
+            textFormat: Text.PlainText
             color: screensaverMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: Style.font.body
@@ -191,6 +192,7 @@ BarWidget {
 
           Text {
             text: "\uDB80\uDF88"
+            textFormat: Text.PlainText
             color: visualizerMouse.containsMouse ? Commons.Color.menu.selectedText : Commons.Color.accent
             font.family: Style.font.family
             font.pixelSize: Style.font.body

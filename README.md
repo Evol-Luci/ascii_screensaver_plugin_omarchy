@@ -1,53 +1,61 @@
 # ASCII Screensaver for Omarchy
 
-*Last updated: September 26, 2026*
+*Last updated: December 29, 2026*
 
-A living, growing screensaver for [Omarchy](https://omarchy.org): fifteen
-curated built-in ASCII animations — aquariums, terrariums, starling murmurations,
-a bonsai that grows through the seasons, the real moon among the zodiac, crystal
-caverns, and a live audio visualizer — plus a community **Marketplace** where you
-can install 16+ additional upgraded animations and community creations.
+A living, growing ASCII screensaver and ambient audio visualizer for
+[Omarchy](https://omarchy.org): **15 curated built-in animations** — including
+14 v2.0.0 overhauls and the live PipeWire **Spectrum** audio visualizer — plus
+a built-in community **Marketplace** with **60+ additional animations** (63 in
+the live catalog).
 
-Each animation is a small, self-contained web page drawn entirely in text
-characters. The plugin handles everything around it: when to start, which
-animation to pick, the info panel, dismissing on input, and the settings panel
-where you tune it all with a live preview.
+Each animation is a small, self-contained web page drawn in text characters.
+The plugin handles everything around it: idle timing, weighted random rotation,
+the info panel, dismissing on input, a native Now Playing overlay, stereo live
+audio capture (output monitor only — never microphone), interactive Play Mode
+on supported scenes, and the native settings panel with an embedded live
+preview.
 
-![Welcome page](screenshots/config_00.png)
+![ASCII Screensaver v2.0.0 showcase](preview.png)
 
 ---
 
-## Flagship Animations
+## Flagship Built-in Animations
 
 All 15 built-in animations are enabled out of the box with equal weight (`5`).
-Ten highlights are shown below, alongside **boids**, **crystals**, **moon**,
-**spectrum** (live audio visualizer), and **spiderweb**:
+Eleven highlights are shown below, alongside **boids** (Murmuration),
+**crystals**, **moon**, and **spiderweb**:
 
 | Animation | Preview | Description |
 | --- | --- | --- |
-| **aquarium** | ![aquarium](screenshots/aquarium.gif) | A living reef: the fish school rests at night, flees a roaming predator and swarms feeding events, under a day/night cycle with sunbeams, bioluminescent plankton, kelp and sand crabs. |
-| **aurora** | ![aurora](screenshots/aurora.gif) | A northern night: rayed curtains, green to crimson, cycle from quiet arcs through a substorm with a corona overhead, over snowy peaks and a frozen lake that mirrors them. A cabin smokes; a watcher stands on the shore. |
-| **bonsai** | ![bonsai](screenshots/bonsai.gif) | A bonsai's life: an ensō is brushed on and a seed falls, then the tree grows year by year in one of six classic styles — blossom, full leaf, autumn colour, bare winter branches under snow — pruned each summer, until it returns to mist. |
+| **aquarium** | ![aquarium](screenshots/aquarium.gif) | A living coral reef in pure ASCII: articulated fish school, forage, flee a prowling shark, and rest at night among kelp and coral under sunbeams, caustics, turtles, manta rays, and bioluminescent plankton. |
+| **aurora** | ![aurora](screenshots/aurora.gif) | A northern night: rayed curtains, green to crimson, cycle from quiet arcs through a substorm with a corona overhead, over snowy peaks and a frozen lake that mirrors them. |
+| **bonsai** | ![bonsai](screenshots/bonsai.gif) | A bonsai's life: an ensō is brushed on and a seed falls, then the tree grows year by year in one of six classic styles through blossom, full leaf, autumn colour, and snow, pruned each summer. |
+| **crystals** | ![crystals](screenshots/crystals.gif) | A subterranean crystal cathedral: faceted hexagonal clusters shimmer with piezoelectric waves above a mirror-still pool, swaying glowworm threads, dripping water ripples, and a blind cave fish. |
 | **incense** | ![incense](screenshots/incense.gif) | An altar at night: incense smoke curls up before a seated figure and a breathing lotus mandala; candles flicker, sticks burn down and are relit, a singing bowl sounds, petals fall. |
-| **nixie** | ![nixie](screenshots/nixie.gif) | A vintage nixie-tube clock with cathode-poisoning cycles, neon glow bloom and per-tube flicker. |
-| **pendulum_wave** | ![pendulum_wave](screenshots/pendulum_wave.gif) | Pendulums of progressively shorter period drift in and out of phase — travelling waves that periodically snap back into perfect sync. |
+| **nixie** | ![nixie](screenshots/nixie.gif) | A vintage nixie-tube clock with cascading anti-poisoning sweeps, neon glow bloom, date strip, and configurable chassis housings. |
+| **pendulum_wave** | ![pendulum_wave](screenshots/pendulum_wave.gif) | Pendulums of progressively shorter period drift in and out of phase in 3D or 2D, with optional Braille phase-wave ribbons. |
 | **pipes** | ![pipes](screenshots/pipes.gif) | Glossy 3D pipes grow through a lattice, shaded like lit metal and drawn in ASCII by brightness, then dissolve and rebuild from a new angle. |
-| **sandmandala** | ![sandmandala](screenshots/sandmandala.gif) | A radial-symmetry sand mandala laid grain by grain, held, then swept away and rebuilt with a new pattern. |
-| **terrarium** | ![terrarium](screenshots/terrarium.gif) | A closed glass ecosystem: plants grow, seed and decay, fungi recycle the litter, and a small food web and an ant colony cycle through it under days and seasons. |
-| **thunderstorm** | ![thunderstorm](screenshots/thunderstorm.gif) | A storm with a life: it gathers, breaks, peaks and clears to a rainbow, with branching bolts and gusting rain. Each palette is its own place — plains, tropical coast, desert or arctic. |
+| **sandmandala** | ![sandmandala](screenshots/sandmandala.gif) | A radial-symmetry sand mandala stippled grain by grain with lotus rings and palace gates, held, then ceremonially swept away and rebuilt. |
+| **spectrum** | ![spectrum](screenshots/spectrum.gif) | Live PipeWire stereo audio visualizer (`bars`, `mirror`, `wave`, `radial`, or `random` synced across monitors) with peak caps, sensitivity/speed tuning, and automatic demo animation when silent. |
+| **terrarium** | ![terrarium](screenshots/terrarium.gif) | A closed glass ecosystem (bell jar, Wardian case, or dome cloche): plants grow and decay, fungi recycle litter, and a small food web cycles through days and seasons. |
+| **thunderstorm** | ![thunderstorm](screenshots/thunderstorm.gif) | A storm with a life: it gathers, breaks, peaks, and clears to a rainbow, with branching bolts and gusting rain across four distinct landscapes. |
 
-Sixteen additional upgraded v2.0.0 animations — including **blackhole**,
-**fluid**, **planet**, **vinyl**, **volcano**, **jellyfish**, **campfire**,
-**waterfall**, **mandelbrot**, **gameoflife**, **glitch_field**, **attractor**,
-**crawl**, **cyber_deck**, **oscilloscope**, and **windchimes** — are available
-on demand from the Marketplace, along with community additions like **dna**,
-**fireworks**, **galaxy**, **matrix**, **ocean**, and more.
+Forty-eight additional animations — including v2.0.0 overhauls of
+**blackhole**, **fluid**, **planet**, **vinyl**, **volcano**, **jellyfish**,
+**campfire**, **waterfall**, **mandelbrot**, **gameoflife**, **glitch_field**,
+**attractor**, **crawl**, **cyber_deck**, **oscilloscope**, and **windchimes**,
+plus community creations like **ant_farm**, **bioluminescent_tide**,
+**cathedral_rose**, **clocktower**, **koi_pond**, **lantern_festival**,
+**laundromat**, **lava_lamp**, **lighthouse**, **magnetic_filings**,
+**midnight_study**, **night_train**, **origami**, **orrery**, **pulsar**,
+**rainy_alley**, **reel_to_reel**, **seismograph**, **sonar**, **sumi_e**, and
+**zen_garden** — are available on demand from the **Marketplace** tab.
 
 ---
 
 ## Installation
 
-This is an Omarchy plugin (requires Omarchy Quattro or later):
+This is an Omarchy plugin (requires Omarchy Quattro / 4.5+ / 4.6+):
 
 ```bash
 omarchy plugin add https://github.com/Evol-Luci/ascii_screensaver_plugin_omarchy.git --enable
@@ -55,12 +63,23 @@ omarchy plugin add https://github.com/Evol-Luci/ascii_screensaver_plugin_omarchy
 
 This clones the plugin into
 `~/.config/omarchy/plugins/io.github.evol-luci.ascii-screensaver/` and enables
-it immediately; it takes over from Omarchy's built-in screensaver right away.
+it immediately, taking over from Omarchy's built-in idle service.
 
-It uses `chromium` or stock Omarchy's `google-chrome-stable` (`google-chrome`),
-plus `jq` and `socat` on the system (see
-[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md)). Coming from the old AUR
-package or `install.sh`? See [MIGRATION.md](MIGRATION.md).
+### Runtime dependencies
+
+Not bundled — provided by stock Omarchy or standard system packages (see
+[THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md) for details):
+
+- `chromium` or `google-chrome-stable` (`google-chrome`) — animation & preview renderer
+- `jq` — reads config and animation manifests
+- `socat` — multi-monitor launch synchronization over Hyprland's event socket
+- `python3` — stdlib FFT & stereo RMS/peak audio processor (no third-party packages)
+- `parec` (PipeWire/PulseAudio) — captures `@DEFAULT_MONITOR@` output audio only (never microphone)
+- `pactl` — checks whether an active, unmuted audio stream is playing
+- `curl` — fetches Marketplace catalog & user-selected animations over HTTPS
+- `wl-copy` *(optional)* — copy buttons for menu/hotkey snippets in the General page
+
+Coming from the old AUR package or `install.sh`? See [MIGRATION.md](MIGRATION.md).
 
 ### Removal
 
@@ -75,44 +94,81 @@ place in case you reinstall.
 
 ---
 
+## What's New in v2.0.0
+
+- **Bar Icon Quick-Launch Menu** — Left-click the bar icon (󱄄) to open
+  settings; right-click to launch either the full multi-monitor **Screensaver**
+  or a single-monitor ambient **Spectrum Visualizer** that stays open while you
+  work on other screens (`Esc` or hover close button to dismiss).
+- **Live Audio Visualizer (`spectrum`) & Stereo PipeWire Feed** — Built-in
+  `spectrum` visualizer with 4 styles (`bars`, `mirror`, `wave`, `radial`, or
+  `random` synced across monitors) driven by zero-dependency `parec` output
+  monitor capture + stdlib Python FFT & stereo RMS/peak levels. Configure
+  `rotation` (joins the weighted pool during audio) or `always` (overrides
+  rotation whenever audio plays). Never auto-picked in silence, and never
+  touches a microphone. Allowlisted audio-reactive Marketplace animations
+  (`reel_to_reel`, `seismograph`, `lava_lamp`, `pulsar`, `sonar`) also receive
+  live stereo audio.
+- **Now Playing Overlay & Media Key Passthrough** — Native Omarchy-themed
+  Quickshell layer-shell card over the screensaver and standalone visualizer
+  showing album art (validated `file://` or `https://`), title, artist,
+  play/pause status, and progress bar. Configurable corner (`bottom-left`,
+  `bottom-right`, `top-left`, `top-right`) and visibility (`dim`, `autohide`,
+  `always`). Media and volume keys pass through without dismissing the screen.
+- **Interactive Play Mode** — Press **`I`** on supported animations
+  (`ant_farm`, `magnetic_filings`, `origami`, `sonar`, `sumi_e`) to temporarily
+  lift the dismiss shield and interact directly with the scene. Press **`Esc`**
+  or click **`×`** in the top pill to return to normal screensaver mode.
+- **Sidebar Weight Steppers & Sorting** — Tune random-pick weights (`0–20`)
+  straight from the sidebar with inline **`− N +`** steppers (click or hold to
+  repeat). Animations sort by weight descending, with `spectrum` pinned at the
+  bottom.
+- **Atomic Marketplace Updates & Safe v1.x Upgrading** — Built-in animations
+  can receive newer Marketplace versions without losing your `enabled` state or
+  weight. Downloads stage in a temporary directory and swap atomically so a
+  failed or cancelled update never breaks an installed animation. Upgrading from
+  v1.x configs that used animations moved to the Marketplace shows a one-click
+  **Restore from Marketplace** banner — nothing is ever downloaded
+  automatically at startup.
+- **Hardened Idle & Compatibility** — Synced with Omarchy 4.5 / 4.6+ (Qt 6.12)
+  `timeout=0` semantics, debounced track-change idle-inhibitor handling, and
+  conservative browser-PID matching so video calls or presentations in other
+  browser windows never lose their idle inhibitor.
+
+---
+
 ## The Settings Panel
 
-Open it from the bar icon (󱄄), or from a terminal:
+Open it by left-clicking the bar icon (󱄄), or from a terminal:
 
 ```bash
 omarchy-shell shell summon io.github.evol-luci.ascii-screensaver '{}'
 ```
 
 (`'{"select":"bonsai"}'` opens straight to one animation, `'{"select":"general"}'`
-to the General page.)
+to General, `'{"select":"marketplace"}'` to the Marketplace.)
 
-**Animation pages.** Every animation has its own page with a **live preview**
-at the top that updates as you change its settings — palettes, speeds, styles
-and so on. **Full Screen Preview** plays it exactly as the screensaver would.
-Each animation can be enabled or disabled, given a random-pick weight, or
-uninstalled (built-ins can be reinstalled from the Marketplace).
+![Welcome page](screenshots/config_00.png)
+
+**Animation pages.** Every animation has its own page with an embedded **live
+preview** that updates as you tune palettes, speeds, styles, and more. **Full
+Screen Preview** plays it exactly as the screensaver would. Each animation can
+be enabled or disabled, given a random-pick weight, or uninstalled (built-ins
+except `spectrum` can be reinstalled from the Marketplace).
 
 ![Animation settings with live preview](screenshots/config_01.png)
 
-**General.** Turn the screensaver on or off, choose **random** (weighted) or
-**single** mode, and set how long the machine idles before the screensaver
-starts and before it locks.
-
-**Stay awake while playing.** By default the screensaver and lock wait while a
-video is playing (YouTube in a browser, mpv, VLC…) and start counting again
-when it stops. Music playing in the background still lets the screensaver
-start. Set it to **all** to wait for music too, or **off**.
+**General.** Toggle the screensaver and bar icon, pick **random** (weighted) or
+**single** mode, configure idle delays before screensaver and lock, control
+**Stay awake while playing** (`video`, `all`, or `off`), choose the **Spectrum
+audio trigger** (`rotation` or `always`), configure the **Now Playing** overlay
+(enable, corner, visibility), and copy ready-made Omarchy menu or Hyprland
+hotkey snippets.
 
 ![General settings](screenshots/config_02.png)
 
----
-
-## The Marketplace
-
-1. Open the settings panel and choose **Marketplace** in the sidebar.
-2. Browse or search, and click **Install** on anything you like.
-
-It's downloaded and added to your rotation straight away.
+**Marketplace.** Browse, search, filter (**A-Z**, **10 Newest**, **Random 10**),
+install, update, or uninstall 60+ animations right from the panel.
 
 ![Marketplace](screenshots/marketplace_00.png)
 
@@ -145,7 +201,8 @@ viewer, which:
 
 - shows the **info panel** (your manifest's `name`, `description` and
   `author`) when the screensaver starts;
-- **dismisses** the screensaver on mouse or keyboard input and hides the cursor;
+- **dismisses** the screensaver on mouse or keyboard input (passing media and
+  volume keys through) and hides the cursor;
 - passes your settings in, and keeps multiple monitors in sync.
 
 Your animation just draws.
@@ -155,8 +212,7 @@ Your animation just draws.
 - **Self-contained.** Inline all JS and CSS. No scripts, images, stylesheets or
   frames from other hosts (a Google Fonts `@import` is the one exception), and
   no `fetch`, `XMLHttpRequest`, WebSocket, workers or `file:` URLs. The
-  animation runs in a sandboxed frame with no network and no file access
-  anyway, so these simply wouldn't work.
+  animation runs in a sandboxed frame with no network and no file access.
 - **Handle resizing.** The screensaver can start before its window has its
   final size. Size your canvas in a `resize` handler, not just once at startup,
   or it will stay blank.
@@ -207,14 +263,6 @@ rules (text limits, reserved setting names) are in CONTRIBUTING.md.
 2. Open the settings panel — your animation appears in the sidebar, with its
    live preview and settings.
 
-### Ideas
-
-- **Generative art** — fractals, recursive geometry, mathematical visualizers
-- **Retro tech** — CRT glitches, telemetry readouts, old boot sequences
-- **Nature and living systems** — weather, growth, flocking, ecosystems
-- **Cyberpunk and data** — network graphs, hacker interfaces
-- **Optical illusions** — perspective tricks, infinite tunnels, moiré
-
 ---
 
 ## Submitting to the Marketplace
@@ -227,15 +275,9 @@ rules (text limits, reserved setting names) are in CONTRIBUTING.md.
 
 ---
 
-## Coming Features
+## Roadmap
 
-Planned next — details in [docs/TODO.md](docs/TODO.md):
-
-- **Now playing over the screensaver.** When music is playing and the
-  screensaver starts, a small card shows the track, artist, album art and
-  progress.
-- **Media keys that don't wake the screen.** Play/pause, next, previous and
-  stop control the music without dismissing the screensaver.
+Planned work and completed milestones are tracked in [docs/TODO.md](docs/TODO.md).
 
 ---
 

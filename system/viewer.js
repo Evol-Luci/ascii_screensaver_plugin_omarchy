@@ -21,7 +21,7 @@
     // Params addressed to this page rather than to the animation. Everything
     // else in the URL is the animation's own settings and is passed through.
     const VIEWER_KEYS = new Set([
-        'anim', 'path', 'state', 'audioState', 'screensaver',
+        'anim', 'path', 'state', 'audioState', 'screensaver', 'interactive',
         'meta_title', 'meta_description', 'meta_author',
     ]);
 
@@ -119,7 +119,7 @@
         const audioPath = params.get('audioState') || '';
         if (!audioPath) return;
         if (!audioPath.startsWith('/') || audioPath.includes('..')
-                || !audioPath.endsWith('/ascii-screensaver/audio-state.js')) {
+                || !/\/ascii-screensaver\/audio-state(?:-[A-Za-z0-9_-]+)?\.js$/.test(audioPath)) {
             console.error('[viewer] invalid audioState path:', audioPath);
             return;
         }
@@ -176,30 +176,21 @@
 
         const shield = document.getElementById('dismiss-shield');
         let lastX = -1, lastY = -1, moveCount = 0;
+        const INTERACTIVE_ALLOWLIST = new Set([
+            'ant_farm', 'magnetic_filings', 'origami', 'sonar', 'sumi_e',
+        ]);
+        const animId = params.get('anim') || '';
+        const INTERACTIVE_ENABLED = params.get('interactive') === '1'
+            && INTERACTIVE_ALLOWLIST.has(animId);
         let interactive = false;
-
-        // Interactive play-mode pill (plain textContent only — never HTML).
-        const interactiveHint = document.createElement('div');
-        interactiveHint.id = 'interactive-hint';
-        interactiveHint.setAttribute('role', 'status');
-        interactiveHint.setAttribute('aria-live', 'polite');
-        const hintLabel = document.createElement('span');
-        hintLabel.textContent = 'Interactive Mode · Press Esc or I to return';
-        const exitBtn = document.createElement('button');
-        exitBtn.id = 'interactive-exit-btn';
-        exitBtn.type = 'button';
-        exitBtn.title = 'Exit interactive mode';
-        exitBtn.setAttribute('aria-label', 'Exit interactive mode');
-        exitBtn.textContent = '×';
-        interactiveHint.appendChild(hintLabel);
-        interactiveHint.appendChild(exitBtn);
-        document.body.appendChild(interactiveHint);
+        let interactiveHint = null;
 
         const setInteractive = (on) => {
+            if (!INTERACTIVE_ENABLED) return;
             interactive = !!on;
             document.documentElement.classList.toggle('interactive-mode', interactive);
             shield.style.display = interactive ? 'none' : '';
-            interactiveHint.classList.toggle('visible', interactive);
+            if (interactiveHint) interactiveHint.classList.toggle('visible', interactive);
             if (frame.contentWindow) {
                 frame.contentWindow.postMessage({ type: 'interactive', active: interactive }, '*');
             }
@@ -209,24 +200,46 @@
                     try { frame.contentWindow.focus(); } catch (_) {}
                 }
             } else {
+                try { frame.blur(); } catch (_) {}
+                window.focus();
                 lastX = -1; lastY = -1; moveCount = 0;
                 armed = false;
                 setTimeout(() => { armed = true; }, 300);
             }
         };
 
-        exitBtn.addEventListener('click', () => setInteractive(false));
+        if (INTERACTIVE_ENABLED) {
+            // Interactive play-mode pill (plain textContent only — never HTML).
+            interactiveHint = document.createElement('div');
+            interactiveHint.id = 'interactive-hint';
+            interactiveHint.setAttribute('role', 'status');
+            interactiveHint.setAttribute('aria-live', 'polite');
+            const hintLabel = document.createElement('span');
+            hintLabel.textContent = 'Interactive Mode · Press Esc to return';
+            const exitBtn = document.createElement('button');
+            exitBtn.id = 'interactive-exit-btn';
+            exitBtn.type = 'button';
+            exitBtn.title = 'Exit interactive mode';
+            exitBtn.setAttribute('aria-label', 'Exit interactive mode');
+            exitBtn.textContent = '×';
+            interactiveHint.appendChild(hintLabel);
+            interactiveHint.appendChild(exitBtn);
+            document.body.appendChild(interactiveHint);
 
-        window.addEventListener('message', (ev) => {
-            const m = ev && ev.data;
-            if (m && m.type === 'exitInteractive' && interactive) {
-                setInteractive(false);
-            }
-        });
+            exitBtn.addEventListener('click', () => setInteractive(false));
+
+            window.addEventListener('message', (ev) => {
+                const m = ev && ev.data;
+                if (!m || !interactive) return;
+                if (m.type === 'exitInteractive' || (m.type === 'interactive' && m.active === false)) {
+                    setInteractive(false);
+                }
+            });
+        }
 
         shield.addEventListener('mousedown', dismiss);
         document.addEventListener('keydown', (e) => {
-            if (e.key === 'i' || e.key === 'I') {
+            if (INTERACTIVE_ENABLED && (e.key === 'i' || e.key === 'I')) {
                 e.preventDefault();
                 setInteractive(!interactive);
                 return;

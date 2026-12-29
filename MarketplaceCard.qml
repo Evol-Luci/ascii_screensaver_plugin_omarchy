@@ -105,6 +105,7 @@ Rectangle {
           id: installedLabel
           anchors.centerIn: parent
           text: root.updateAvailable ? "Update" : "Installed"
+          textFormat: Text.PlainText
           color: Commons.Color.accent
           font.family: Style.font.family
           font.pixelSize: Style.font.caption

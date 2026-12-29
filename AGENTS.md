@@ -183,11 +183,15 @@ That's no longer true: genuinely new, marketplace-only animations (e.g.
 and merged. Don't assume "it's in the Marketplace list" means "it has files
 under `ConfigPaths.userAnimationsDir()`" — check `root.userSchema` (real
 marketplace-downloaded entries) vs `root.schema` (bundled built-ins).
-`Panel.qml`'s `schemaFor()` prefers `root.schema` over `root.userSchema`, so
-a marketplace "install" of an id that's also built-in doesn't actually take
-effect visually even if it downloads files — which is why `Panel.qml` special
--cases these (see `reinstallBuiltin` / `builtinIds`) instead of doing a real
-download for them.
+`Panel.qml`'s `schemaFor()` prefers `root.userSchema` over `root.schema`, so
+a newer Marketplace version of a built-in animation (determined via
+`MarketplaceValidation.shouldDownloadFromMarketplace()`) downloads into
+`ConfigPaths.userAnimationsDir()` and overrides the bundled copy, while
+already-current built-ins simply un-hide via `reinstallBuiltin`.
+`MarketplaceTab.qml` stages every install and update in a `.staging-*`
+directory and swaps atomically on completion (`_commitJobDir`), so a failed or
+cancelled update leaves any existing installed animation intact.
+`UserAnimationLoader.qml` skips hidden dot-prefixed entries.
 
 `Panel.qml`'s welcome pane shows `<N> animations installed, <N> enabled` and
 a `<N> from the Marketplace, <N> built-in` breakdown
@@ -383,4 +387,41 @@ would still count as playing. Setting: `mediaStayAwake` = `video` (default)
 and music sites are music; browsers are video unless the track has an album
 (YouTube Music etc. set one, YouTube videos don't); anything else is video.
 Check live with `omarchy-shell idle status` (`mediaPlaying`, `videoPlaying`,
-`mediaInhibit`).
+`mediaInhibit`, `bypassMusicInhibitor`, `nowPlayingEnabled`,
+`nowPlayingCorner`, `nowPlayingVisibility`).
+
+## v2.0.0 architecture notes
+
+- **Three viewer entry points** sharing `system/viewer.js` (separate HTML files
+  so Chromium on Wayland gives each its own app_id):
+  - `system/viewer.html` — fullscreen screensaver (`bin/ascii-screensaver-cmd`)
+  - `system/preview.html` — embedded settings preview (`LivePreview.qml` / `bin/ascii-screensaver-preview`)
+  - `system/visualizer.html` — single-monitor ambient Spectrum visualizer launched from the bar widget's right-click menu (`bin/ascii-screensaver-visualizer`), which stays open while working on other monitors (`Esc` or hover close pill exits).
+- **Stereo PipeWire audio feed (`bin/ascii-screensaver-audio-feed`)**: strictly
+  captures `@DEFAULT_MONITOR@` via `parec` (output monitor only — **no**
+  microphone/`pw-cat` fallback). Writes owner-only (`0700` dir, `0600` temp
+  file via `tempfile.NamedTemporaryFile` + `os.replace`) JSONP files scoped per
+  consumer (`audio-state-screensaver.js`, `audio-state-preview.js`,
+  `audio-state-visualizer-$$.js`). Only runs for the explicit allowlist
+  (`spectrum`, `reel_to_reel`, `seismograph`, `lava_lamp`, `pulsar`, `sonar`) —
+  untrusted manifests cannot opt into audio capture via `audioReactive: true`.
+- **Interactive Play Mode**: `bin/ascii-screensaver-cmd` passes
+  `&interactive=1` only for verified interactive animations (`ant_farm`,
+  `magnetic_filings`, `origami`, `sonar`, `sumi_e`). On all other animations,
+  pressing `I` dismisses normally so focus can never be trapped in a sandboxed
+  iframe.
+- **Now Playing overlay (`NowPlayingOverlay.qml` + `NowPlayingModel.js`)**:
+  native click-through Quickshell layer-shell card (`mask: Region {}`) hosted
+  by `Service.qml`, shown across screensaver monitors and monitors hosting the
+  standalone visualizer. `sanitizeArtUrl()` accepts only `file:///` (no `..`)
+  and `https://` (plain host, no userinfo).
+- **No startup network downloads**: v1.x configs referencing any of the 16
+  formerly-bundled animations moved to the Marketplace show a one-click
+  **Restore from Marketplace** banner in `WelcomePane.qml` that queues them
+  through `MarketplaceTab.restoreAnimations()` and full validation.
+- **Browser idle-inhibitor safety**: `IdleModel.onlyMusicPlayersInhibiting()`
+  never classifies generic multi-tab browser windows as music solely by shared
+  PID (only dedicated music apps/PWAs or non-browser MPRIS PIDs).
+  `Service.qml` debounces `rawMusicOnlyPlaying` falling edges by 2 s and
+  freezes `activeBypassMonitor` during an active idle cycle so track changes
+  never reset the countdown or swap monitors mid-cycle.

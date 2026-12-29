@@ -17,7 +17,9 @@ TARGET_MONITOR="${1:-}"
 export WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-wayland-1}"
 export XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}"
 
-ANIM_HTML="${PLUGIN_ROOT}/animations/spectrum/index.html"
+USER_ANIMATIONS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/ascii-screensaver/animations"
+ANIM_HTML="${USER_ANIMATIONS_DIR}/spectrum/index.html"
+[[ -f "$ANIM_HTML" ]] || ANIM_HTML="${PLUGIN_ROOT}/animations/spectrum/index.html"
 VISUALIZER_HTML="${PLUGIN_ROOT}/system/visualizer.html"
 if [[ ! -f "$ANIM_HTML" || ! -f "$VISUALIZER_HTML" ]]; then
   echo "ascii-screensaver-visualizer: spectrum animation files missing" >&2
@@ -60,9 +62,9 @@ if [[ -f "$CONFIG_FILE" ]] && command -v jq &>/dev/null; then
 fi
 
 RUN_DIR="${XDG_RUNTIME_DIR}/ascii-screensaver"
-mkdir -p "$RUN_DIR"
+mkdir -p -m 0700 "$RUN_DIR"
 USER_DATA_DIR="$(mktemp -d "${RUN_DIR}/visualizer-XXXXXXXX")"
-AUDIO_STATE_FILE="${RUN_DIR}/audio-state.js"
+AUDIO_STATE_FILE="${RUN_DIR}/audio-state-visualizer-$$.js"
 
 HTML_URL="file://${VISUALIZER_HTML}?anim=spectrum&path=file://${ANIM_HTML}&audioState=${AUDIO_STATE_FILE}"
 [[ -n "$ANIM_PARAMS" ]] && HTML_URL="${HTML_URL}&${ANIM_PARAMS}"
@@ -78,16 +80,15 @@ cleanup() {
   if [[ -n "$AUDIO_FEED_PID" ]]; then
     kill "$AUDIO_FEED_PID" 2>/dev/null || true
   fi
+  rm -f "$AUDIO_STATE_FILE" 2>/dev/null || true
   rm -rf "$USER_DATA_DIR" 2>/dev/null || true
   exit 0
 }
 trap cleanup SIGINT SIGTERM SIGHUP SIGQUIT
 
 if [[ -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
-  if ! pgrep -f "ascii-screensaver-audio-feed" >/dev/null 2>&1; then
-    "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
-    AUDIO_FEED_PID=$!
-  fi
+  "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
+  AUDIO_FEED_PID=$!
 fi
 
 "$BROWSER" \

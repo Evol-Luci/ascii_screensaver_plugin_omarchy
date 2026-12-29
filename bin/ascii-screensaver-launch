@@ -21,7 +21,7 @@ set -uo pipefail
 FORCE="${1:-}"
 # Exit early if screensaver is already running (unless forced)
 if [[ "$FORCE" != "force" ]]; then
-  pgrep -f "animations/.*/index.html" > /dev/null 2>&1 && exit 0
+  pgrep -f "[s]ystem/viewer\.html" > /dev/null 2>&1 && exit 0
   pgrep -x "ascii-screensaver-cmd" > /dev/null 2>&1 && exit 0
 fi
 
@@ -53,14 +53,28 @@ is_audio_playing() {
     fi
   fi
   if command -v pactl &>/dev/null; then
-    if pactl list sink-inputs 2>/dev/null | grep -qi "Corked: no"; then
-      return 0
+    # Require both a RUNNING output sink and at least one sink-input that is
+    # uncorked and unmuted in the same block, avoiding silent/muted idle streams.
+    if pactl list sinks 2>/dev/null | grep -q "State: RUNNING"; then
+      if pactl list sink-inputs 2>/dev/null | awk '
+        /^Sink Input #/ { if (found) exit 0; uncorked = 0; unmuted = 0 }
+        /Corked:[[:space:]]*no/ { uncorked = 1 }
+        /Mute:[[:space:]]*no/   { unmuted = 1 }
+        { if (uncorked && unmuted) found = 1 }
+        END { exit(found ? 0 : 1) }
+      '; then
+        return 0
+      fi
     fi
   fi
   return 1
 }
 
 if [[ -n "$REQUESTED_ANIMATION" ]]; then
+  if [[ ! "$REQUESTED_ANIMATION" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    echo "ascii-screensaver-launch: invalid animation name '${REQUESTED_ANIMATION}'" >&2
+    exit 1
+  fi
   if [[ ! -f "${PLUGIN_ROOT}/animations/${REQUESTED_ANIMATION}/index.html" ]] && [[ ! -f "${USER_ANIMATIONS_DIR}/${REQUESTED_ANIMATION}/index.html" ]]; then
     echo "ascii-screensaver-launch: unknown animation '${REQUESTED_ANIMATION}'" >&2
     exit 1
@@ -81,15 +95,19 @@ else
 
   SPECTRUM_AUDIO_MODE=$(jq -r '.spectrumAudioMode // "rotation"' "$CONFIG_FILE")
   SPECTRUM_REMOVED=$(jq -r '(.removedBuiltins // []) | index("spectrum") != null' "$CONFIG_FILE")
-  SPECTRUM_HAS_ENTRY=$(jq -r 'any(.animations[]?; .name == "spectrum")' "$CONFIG_FILE")
-  SPECTRUM_ENABLED=$(jq -r '
+  HAS_EXISTING_USER_ANIMS=$(jq -r --argjson is_user "$([[ "$CONFIG_FILE" == "$USER_CONFIG_FILE" ]] && echo true || echo false)" '
+    $is_user and ((.animations // []) | length > 0)
+  ' "$CONFIG_FILE")
+  SPECTRUM_ENABLED=$(jq -r --argjson has_existing "$HAS_EXISTING_USER_ANIMS" '
     ([.animations[]? | select(.name == "spectrum")][0]) as $e
-    | if $e == null or ($e.enabled == null) then true else $e.enabled end
+    | if $e == null then (if $has_existing then false else true end)
+      elif $e.enabled == null then true
+      else $e.enabled end
   ' "$CONFIG_FILE")
 
   MODE=$(jq -r '.mode // "random"' "$CONFIG_FILE")
   if [[ "$AUDIO_PLAYING" -eq 1 && "$SPECTRUM_AUDIO_MODE" == "always" && "$SPECTRUM_ENABLED" == "true" && "$SPECTRUM_REMOVED" != "true" ]] \
-      && [[ -f "${PLUGIN_ROOT}/animations/spectrum/index.html" ]]; then
+      && { [[ -f "${USER_ANIMATIONS_DIR}/spectrum/index.html" ]] || [[ -f "${PLUGIN_ROOT}/animations/spectrum/index.html" ]]; }; then
     ANIMATION="spectrum"
   elif [[ "$MODE" == "single" ]]; then
     ANIMATION=$(jq -r '.selectedAnimation // "terrarium"' "$CONFIG_FILE")
@@ -99,10 +117,13 @@ else
     fi
   else
     mapfile -t RAW_ROWS < <(jq -r --argjson audio "$AUDIO_PLAYING" '
-      .animations[]
+      (.removedBuiltins // []) as $removed
+      | .animations[]
+      | .name as $name
       | select((.enabled != false) and ((.weight // 0) > 0))
-      | select($audio == 1 or .name != "spectrum")
-      | [.name, (.weight | floor)]
+      | select(($removed | index($name)) == null)
+      | select($audio == 1 or $name != "spectrum")
+      | [$name, (.weight | floor)]
       | @tsv
     ' "$CONFIG_FILE")
 
@@ -170,7 +191,7 @@ focused=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true).name')
 
 abort_screensaver() {
   pkill -f "ascii-screensaver-cmd" 2>/dev/null || true
-  pkill -f "animations/.*/index.html" 2>/dev/null || true
+  pkill -f "[s]ystem/viewer\.html" 2>/dev/null || true
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null \
     || hyprctl keyword cursor:invisible false &>/dev/null || true
   [[ -n "${focused:-}" ]] && hypr_focus_monitor "$focused"

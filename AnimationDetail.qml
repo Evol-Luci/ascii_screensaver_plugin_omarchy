@@ -64,6 +64,7 @@ ColumnLayout {
     Text {
       Layout.fillWidth: true
       text: "The preview above follows these settings as you change them. Full screen plays it as the screensaver would, even while it is switched off."
+      textFormat: Text.PlainText
       color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -74,7 +75,7 @@ ColumnLayout {
   RowLayout {
     Layout.fillWidth: true
     spacing: Style.spacing.lg
-    visible: true  // shown for ALL animations
+    visible: root.animationName !== "spectrum"
 
     Button {
       text: "Uninstall animation"
@@ -86,6 +87,7 @@ ColumnLayout {
       text: root.isUserInstalled
         ? "Removes this animation from your panel and rotation, and deletes its downloaded files. Reinstall it from the Marketplace tab."
         : "Removes this animation from your panel and rotation. Re-install it from the Marketplace tab."
+      textFormat: Text.PlainText
       color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -144,6 +146,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.paramNames.length === 0
     text: "This animation has no adjustable settings."
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body

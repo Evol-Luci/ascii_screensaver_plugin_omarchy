@@ -2,13 +2,14 @@
 """Live system-audio stereo + FFT feed for audio-reactive ASCII screensavers.
 
 Captures stereo 16-bit 44.1 kHz PCM from PipeWire's default sink monitor via
-stock `parec` (falling back to `pw-cat --record`), computes 32 log-spaced
-frequency bands (mono sum) using a pure-stdlib radix-2 FFT plus true stereo
-RMS and peak levels (`levelL`, `levelR`, `peakL`, `peakR`), and atomically
-updates a small JSONP file (`window.__audioUpdate({...});`) at ~30 fps.
+stock `parec` (`@DEFAULT_MONITOR@` output monitor only — never microphone),
+computes 32 log-spaced frequency bands (mono sum) using a pure-stdlib radix-2
+FFT plus true stereo RMS and peak levels (`levelL`, `levelR`, `peakL`, `peakR`),
+and atomically updates a small JSONP file (`window.__audioUpdate({...});`) at
+~30 fps.
 
-Zero third-party packages required; runs only while an audio-reactive animation
-(such as `spectrum` or `reel_to_reel`) is active or being previewed.
+Zero third-party packages required; runs only while an allowlisted
+audio-reactive animation is active or being previewed.
 """
 
 import cmath
@@ -20,6 +21,7 @@ import signal
 import struct
 import subprocess
 import sys
+import tempfile
 import time
 
 SAMPLE_RATE = 44100
@@ -86,20 +88,34 @@ def fft_magnitudes(samples: list[float], window: list[float]) -> list[float]:
 
 
 def write_jsonp(out_path: str, payload: dict) -> None:
-    tmp_path = f"{out_path}.tmp.{os.getpid()}"
+    if os.path.islink(out_path):
+        return
+    out_dir = os.path.dirname(os.path.abspath(out_path))
     body = f"window.__audioUpdate({json.dumps(payload, separators=(',', ':'))});\n"
+    tmp_path = None
     try:
-        with open(tmp_path, "w", encoding="utf-8") as f:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            dir=out_dir,
+            prefix=".audio-state.",
+            suffix=".tmp",
+            delete=False,
+            encoding="utf-8",
+        ) as f:
+            tmp_path = f.name
             f.write(body)
         os.replace(tmp_path, out_path)
     except OSError:
-        try:
-            os.unlink(tmp_path)
-        except OSError:
-            pass
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
 
 
 def build_capture_argv() -> list[str] | None:
+    # Only capture the default audio output monitor — never fall back to an
+    # untargeted recorder that could open the user's microphone.
     if shutil.which("parec"):
         return [
             "parec",
@@ -110,25 +126,25 @@ def build_capture_argv() -> list[str] | None:
             "-d",
             "@DEFAULT_MONITOR@",
         ]
-    if shutil.which("pw-cat"):
-        return [
-            "pw-cat",
-            "--record",
-            "--format=s16",
-            f"--rate={SAMPLE_RATE}",
-            "--channels=2",
-            "-",
-        ]
     return None
 
 
 def main() -> int:
-    run_dir = os.path.join(
-        os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}"),
-        "ascii-screensaver",
-    )
+    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    run_dir = os.path.join(xdg_runtime, "ascii-screensaver")
     out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(run_dir, "audio-state.js")
-    os.makedirs(os.path.dirname(os.path.abspath(out_path)), exist_ok=True)
+    out_abs = os.path.abspath(out_path)
+    if os.path.islink(out_abs):
+        return 1
+    out_dir = os.path.dirname(out_abs)
+    os.makedirs(out_dir, mode=0o700, exist_ok=True)
+    try:
+        st = os.lstat(out_dir)
+        xdg_abs = os.path.abspath(xdg_runtime)
+        if st.st_uid == os.getuid() and (out_dir == xdg_abs or out_dir.startswith(xdg_abs + os.sep)):
+            os.chmod(out_dir, 0o700)
+    except OSError:
+        pass
 
     argv = build_capture_argv()
     if argv is None:

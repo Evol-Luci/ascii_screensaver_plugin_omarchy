@@ -34,7 +34,7 @@ Item {
 
   readonly property string runDir: Quickshell.env("XDG_RUNTIME_DIR") + "/ascii-screensaver"
   readonly property string stateFile: root.runDir + "/preview-state.js"
-  readonly property string audioStateFile: root.runDir + "/audio-state.js"
+  readonly property string audioStateFile: root.runDir + "/audio-state-preview.js"
   // Chromium derives the window's app_id from the page path (see
   // bin/ascii-screensaver-preview), which is how the window is found again.
   readonly property string appId: "chrome-_" + root.pluginDir.replace(/\//g, "_") + "_system_preview.html-Default"

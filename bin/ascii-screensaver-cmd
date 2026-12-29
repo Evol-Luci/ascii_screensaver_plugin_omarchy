@@ -83,9 +83,12 @@ else
   SCREENSAVER_CONFIG="${PLUGIN_ROOT}/screensaver-config.json"
 fi
 if [[ -z "${ANIM_PARAMS:-}" ]] && [[ -f "$SCREENSAVER_CONFIG" ]] && command -v jq &>/dev/null; then
-  # URL-encode param values to handle special chars (&, =, spaces, etc.)
+  # URL-encode param values to handle special chars (&, =, spaces, etc.).
+  # Strip viewer-reserved keys so an animation config can never smuggle flags
+  # like interactive=1 or audioState=.
   ANIM_PARAMS=$(jq -r --arg name "$ANIMATION" '
     (.animations[] | select(.name == $name) | .params // {})
+    | del(.interactive, .audioState, .state, .anim, .path, .screensaver, .meta_title, .meta_description, .meta_author)
     | to_entries
     | map("\(.key)=\(.value | @uri)")
     | join("&")
@@ -126,9 +129,13 @@ needs_audio_feed() {
   case "$ANIMATION" in
     spectrum|reel_to_reel|seismograph|lava_lamp|pulsar|sonar) return 0 ;;
   esac
-  if [[ -n "${MANIFEST:-}" && -f "$MANIFEST" ]] && command -v jq &>/dev/null; then
-    jq -e '.audioReactive == true' "$MANIFEST" >/dev/null 2>&1 && return 0
-  fi
+  return 1
+}
+
+supports_interactive() {
+  case "$ANIMATION" in
+    ant_farm|magnetic_filings|origami|sonar|sumi_e) return 0 ;;
+  esac
   return 1
 }
 
@@ -138,9 +145,10 @@ exit_screensaver() {
   if [[ -n "$AUDIO_FEED_PID" ]]; then
     kill "$AUDIO_FEED_PID" 2>/dev/null || true
   fi
-  pkill -f "animations/${ANIMATION}/index.html" 2>/dev/null
+  pkill -f "[s]ystem/viewer\.html\?anim=${ANIMATION}&" 2>/dev/null || true
   if needs_audio_feed; then
-    pkill -f "[a]scii-screensaver-audio-feed" 2>/dev/null || true
+    pkill -f "[a]scii-screensaver-audio-feed .*audio-state-screensaver\.js" 2>/dev/null || true
+    rm -f "${RUN_DIR}/audio-state-screensaver.js" 2>/dev/null || true
   fi
   exit 0
 }
@@ -151,14 +159,18 @@ hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null \
   || hyprctl keyword cursor:invisible true &>/dev/null
 
 RUN_DIR="${XDG_RUNTIME_DIR}/ascii-screensaver"
-mkdir -p "$RUN_DIR"
+mkdir -p -m 0700 "$RUN_DIR"
 CHROMIUM_USER_DATA_DIR="$(mktemp -d "${RUN_DIR}/${ANIMATION}-XXXXXXXX")"
 CHROMIUM_ERROR_LOG="${RUN_DIR}/chromium-errors.log"
 
+if supports_interactive; then
+  HTML_URL="${HTML_URL}&interactive=1"
+fi
+
 if needs_audio_feed && [[ -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
-  AUDIO_STATE_FILE="${RUN_DIR}/audio-state.js"
+  AUDIO_STATE_FILE="${RUN_DIR}/audio-state-screensaver.js"
   HTML_URL="${HTML_URL}&audioState=${AUDIO_STATE_FILE}"
-  if ! pgrep -f "[a]scii-screensaver-audio-feed" >/dev/null 2>&1; then
+  if ! pgrep -f "[a]scii-screensaver-audio-feed .*audio-state-screensaver\.js" >/dev/null 2>&1; then
     "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
     AUDIO_FEED_PID=$!
   fi

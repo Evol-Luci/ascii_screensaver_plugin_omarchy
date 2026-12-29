@@ -54,6 +54,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "General"
+    textFormat: Text.PlainText
     color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.heading
@@ -146,6 +147,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.lockDelaySeconds <= root.screensaverDelaySeconds
     text: "The lock currently fires at or before the screensaver, so the screensaver will not be seen."
+    textFormat: Text.PlainText
     color: Commons.Color.urgent
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -199,6 +201,7 @@ ColumnLayout {
     text: root.mode === "single"
       ? "Runs the screensaver full screen, playing the animation chosen above. Move the mouse or press a key to dismiss it."
       : "Runs the screensaver full screen, picking an animation at random exactly as it would on idle — so run it a few times to check your weights. To preview one specific animation, open it on the left instead."
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -216,6 +219,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "The bar icon above is the easiest way to open this panel. You can also add this panel to the Omarchy settings menu, or bind a keyboard shortcut — the snippets below show how."
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -227,6 +231,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Add to Omarchy settings menu"
+    textFormat: Text.PlainText
     color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.subtitle
@@ -235,6 +240,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Add the following entry to ~/.config/omarchy/extensions/omarchy-menu.jsonc (create the file if it doesn't exist). Changes are merged live — no shell restart needed."
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -255,6 +261,7 @@ ColumnLayout {
       anchors.top: parent.top
       anchors.margins: Style.spacing.lg
       text: "\"setup.ascii-screensaver\": {\n  \"icon\": \"󱄄\",\n  \"label\": \"ASCII Screensaver\",\n  \"action\": \"omarchy-shell shell summon io.github.evol-luci.ascii-screensaver '{}'\"\n}"
+      textFormat: Text.PlainText
       color: Commons.Color.foreground
       font.family: "monospace"
       font.pixelSize: Style.font.caption
@@ -274,6 +281,7 @@ ColumnLayout {
     Text {
       visible: root.menuCopyStatus === "copied"
       text: "Paste into ~/.config/omarchy/extensions/omarchy-menu.jsonc"
+      textFormat: Text.PlainText
       color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -284,6 +292,7 @@ ColumnLayout {
     Text {
       visible: root.menuCopyStatus === "error"
       text: "wl-copy not found — copy the snippet manually."
+      textFormat: Text.PlainText
       color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -297,6 +306,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Bind a keyboard shortcut"
+    textFormat: Text.PlainText
     color: Commons.Color.foreground
     font.family: Style.font.family
     font.pixelSize: Style.font.subtitle
@@ -305,6 +315,7 @@ ColumnLayout {
   Text {
     Layout.fillWidth: true
     text: "Add this line to your Hyprland config (usually ~/.config/hypr/hyprland.conf). Replace F12 with your preferred key. Changes take effect immediately."
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -318,6 +329,7 @@ ColumnLayout {
 
     Text {
       text: "Key:"
+      textFormat: Text.PlainText
       color: Commons.Color.foreground
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -351,6 +363,7 @@ ColumnLayout {
         text: hotkeyField.activeFocus && root.hotkeyText === ""
           ? "press a key…"
           : (root.hotkeyText !== "" ? root.hotkeyText : "F12")
+        textFormat: Text.PlainText
         color: root.hotkeyText !== "" ? Commons.Color.foreground : Commons.Color.muted
         font.family: Style.font.family
         font.pixelSize: Style.font.caption
@@ -400,6 +413,7 @@ ColumnLayout {
       anchors.margins: Style.spacing.lg
       text: "bind = SUPER, " + (root.hotkeyText.trim() !== "" ? root.hotkeyText.trim() : "F12")
             + ", exec, omarchy-shell shell summon io.github.evol-luci.ascii-screensaver '{}'"
+      textFormat: Text.PlainText
       color: Commons.Color.foreground
       font.family: "monospace"
       font.pixelSize: Style.font.caption
@@ -421,6 +435,7 @@ ColumnLayout {
     Text {
       visible: root.hotkeyCopyStatus === "copied"
       text: "Paste into ~/.config/hypr/hyprland.conf"
+      textFormat: Text.PlainText
       color: Commons.Color.muted
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -431,6 +446,7 @@ ColumnLayout {
     Text {
       visible: root.hotkeyCopyStatus === "invalid"
       text: "That isn't a key name — use letters, digits or underscores, like F12 or XF86_AudioPlay."
+      textFormat: Text.PlainText
       color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption
@@ -441,6 +457,7 @@ ColumnLayout {
     Text {
       visible: root.hotkeyCopyStatus === "error"
       text: "wl-copy not found — copy the snippet manually."
+      textFormat: Text.PlainText
       color: Commons.Color.urgent
       font.family: Style.font.family
       font.pixelSize: Style.font.caption

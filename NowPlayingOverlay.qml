@@ -267,7 +267,7 @@ Item {
 
         opacity: root.targetOpacity
         Behavior on opacity {
-          NumberAnimation { duration: 500; easing.type: Easing.InOutQuad }
+          NumberAnimation { duration: Style.duration(260); easing.type: Easing.OutCubic }
         }
 
         RowLayout {
@@ -304,6 +304,7 @@ Item {
               anchors.centerIn: parent
               visible: !artImage.visible
               text: "\uDB80\uDF88"
+              textFormat: Text.PlainText
               color: Commons.Color.accent
               font.family: Style.font.family
               font.pixelSize: Style.font.heading

@@ -30,10 +30,30 @@ Item {
   readonly property int lockTimeoutSeconds: secondsFromConfig(
     ourConfig.lockDelaySeconds !== undefined ? ourConfig.lockDelaySeconds : idleConfig.lock,
     defaultLockSeconds)
-  readonly property int firstIdleTimeoutSeconds: Math.min(screensaverTimeoutSeconds, lockTimeoutSeconds)
-  readonly property int screensaverDelaySeconds: Math.max(0, screensaverTimeoutSeconds - firstIdleTimeoutSeconds)
-  readonly property int lockDelaySeconds: Math.max(0, lockTimeoutSeconds - firstIdleTimeoutSeconds)
+  readonly property bool screensaverEnabled: screensaverTimeoutSeconds > 0
+  readonly property bool lockEnabled: lockTimeoutSeconds > 0
+  readonly property bool idleTimersEnabled: screensaverEnabled || lockEnabled
+  readonly property int firstIdleTimeoutSeconds: IdleModel.firstIdleTimeout(screensaverTimeoutSeconds, lockTimeoutSeconds)
+  readonly property int screensaverDelaySeconds: IdleModel.delayAfterFirstIdle(screensaverTimeoutSeconds, firstIdleTimeoutSeconds)
+  readonly property int lockDelaySeconds: IdleModel.delayAfterFirstIdle(lockTimeoutSeconds, firstIdleTimeoutSeconds)
   readonly property bool idleEnabled: stayAwakeStateLoaded && !stayAwake
+
+  // A retimed IdleMonitor can reuse its notification's address and never rebind isIdle; pulsing it off sends the pointer through null.
+  // While idle that pulse would read as the user coming back, so retiming waits until they have.
+  function retimeIdleMonitor() {
+    var timeout = Math.max(1, root.firstIdleTimeoutSeconds)
+    if (idleMonitor.isIdle || musicBypassIdleMonitor.isIdle) return
+    if (idleMonitor.timeout === timeout && musicBypassIdleMonitor.timeout === timeout) return
+
+    idleMonitor.timeout = timeout
+    musicBypassIdleMonitor.timeout = timeout
+    if (root.idleEnabled) {
+      root.logEvent("idle-monitor-rearm", "timeout=" + timeout)
+      idleMonitorRearmTimer.restart()
+    }
+  }
+
+  onFirstIdleTimeoutSecondsChanged: retimeIdleMonitor()
   // Browsers ask to stay awake during video over D-Bus
   // (org.freedesktop.ScreenSaver), which hypridle used to answer and nothing
   // in the Omarchy shell does — IdleMonitor's respectInhibitors only covers
@@ -57,9 +77,13 @@ Item {
   // When only music players are inhibiting and mediaStayAwake allows the
   // screensaver during music, bypass those music-only Wayland inhibitors
   // while still respecting inhibitors from games, video players, or calls.
-  readonly property bool musicOnlyPlaying: mediaPlaying && !videoPlaying && !mediaInhibit
+  readonly property bool rawMusicOnlyPlaying: mediaPlaying && !videoPlaying && !mediaInhibit
+  property bool debouncedMusicOnlyPlaying: false
   property bool onlyMusicInhibiting: false
-  readonly property bool bypassMusicInhibitor: musicOnlyPlaying && onlyMusicInhibiting
+  readonly property bool bypassMusicInhibitor: debouncedMusicOnlyPlaying && onlyMusicInhibiting
+  // Frozen during an active idle cycle so swapping IdleMonitors mid-cycle
+  // never loses idle state or cancels a valid screensaver/lock sequence.
+  property bool activeBypassMonitor: false
   readonly property bool nowPlayingEnabled: ourConfig.nowPlayingEnabled !== false
   readonly property string nowPlayingCorner: ["bottom-left", "bottom-right", "top-left", "top-right"].indexOf(ourConfig.nowPlayingCorner) >= 0
     ? ourConfig.nowPlayingCorner : "bottom-left"
@@ -86,7 +110,7 @@ Item {
   }
 
   function probeMusicInhibitors() {
-    if (!root.musicOnlyPlaying) {
+    if (!root.debouncedMusicOnlyPlaying) {
       root.onlyMusicInhibiting = false
       return
     }
@@ -134,7 +158,6 @@ Item {
   property var visualizerMonitors: []
   property var ourConfig: ({})
   property bool userConfigExists: false
-  property bool _legacyMigrationRun: false
 
   function secondsFromConfig(value, fallback) {
     return IdleModel.secondsFromConfig(value, fallback)
@@ -189,6 +212,7 @@ Item {
     screensaverLaunchGraceTimer.stop()
     root.idledThisCycle = false
     root.screensaverStartedThisCycle = false
+    root.activeBypassMonitor = root.bypassMusicInhibitor
     resetScreensaverWindows()
     runProcess(lockProcess, "lock", "omarchy-system-lock")
   }
@@ -204,11 +228,23 @@ Item {
     root.screensaverStartedThisCycle = false
     resetScreensaverWindows()
 
-    if (root.screensaverDelaySeconds === 0) launchScreensaver()
-    else screensaverTimer.restart()
+    // Set this cycle's deadlines once: a bound interval would restart a pending
+    // timer from the moment config changes, locking early or late.
+    if (root.screensaverEnabled) {
+      if (root.screensaverDelaySeconds === 0) launchScreensaver()
+      else {
+        screensaverTimer.interval = root.screensaverDelaySeconds * 1000
+        screensaverTimer.restart()
+      }
+    }
 
-    if (root.lockDelaySeconds === 0) lockSystem("lock-timeout-immediate")
-    else lockTimer.restart()
+    if (root.lockEnabled) {
+      if (root.lockDelaySeconds === 0) lockSystem("lock-timeout-immediate")
+      else {
+        lockTimer.interval = root.lockDelaySeconds * 1000
+        lockTimer.restart()
+      }
+    }
   }
 
   function cancelIdleCycle(reason) {
@@ -221,6 +257,7 @@ Item {
 
     root.idledThisCycle = false
     root.screensaverStartedThisCycle = false
+    root.activeBypassMonitor = root.bypassMusicInhibitor
     resetScreensaverWindows()
   }
 
@@ -308,12 +345,12 @@ Item {
     cancelIdleCycle("activity")
   }
 
-  readonly property bool isCurrentlyIdle: root.bypassMusicInhibitor
+  readonly property bool isCurrentlyIdle: root.activeBypassMonitor
     ? musicBypassIdleMonitor.isIdle : idleMonitor.isIdle
 
   function handleIdleChanged() {
     logEvent("idle-monitor", root.isCurrentlyIdle ? "idle" : "active")
-    if (!root.idleEnabled) return
+    if (!root.idleEnabled || !root.idleTimersEnabled) return
 
     if (root.isCurrentlyIdle) startIdleCycle()
     else handleActiveSignal()
@@ -406,7 +443,25 @@ Item {
     }
   }
 
-  onMusicOnlyPlayingChanged: root.probeMusicInhibitors()
+  onRawMusicOnlyPlayingChanged: {
+    if (root.rawMusicOnlyPlaying) {
+      musicOnlyFallTimer.stop()
+      root.debouncedMusicOnlyPlaying = true
+    } else if (root.videoPlaying || root.mediaInhibit) {
+      musicOnlyFallTimer.stop()
+      root.debouncedMusicOnlyPlaying = false
+    } else {
+      musicOnlyFallTimer.restart()
+    }
+  }
+
+  onDebouncedMusicOnlyPlayingChanged: root.probeMusicInhibitors()
+
+  onBypassMusicInhibitorChanged: {
+    if (!root.idledThisCycle) root.activeBypassMonitor = root.bypassMusicInhibitor
+  }
+
+  onIdleTimersEnabledChanged: if (!idleTimersEnabled) cancelIdleCycle("idle-timers-disabled")
 
   onMediaInhibitChanged: {
     logEvent("media", root.mediaInhibit ? "playing: idle held off" : "stopped")
@@ -422,12 +477,25 @@ Item {
     onTriggered: if (root.rawMediaInhibit) root.mediaInhibit = true
   }
 
+  Timer {
+    id: musicOnlyFallTimer
+    interval: 2000
+    repeat: false
+    onTriggered: if (!root.rawMusicOnlyPlaying) root.debouncedMusicOnlyPlaying = false
+  }
+
+  Timer {
+    id: idleMonitorRearmTimer
+    interval: 150
+    repeat: false
+  }
+
   Process {
     id: inhibitorProbe
     command: ["hyprctl", "clients", "-j"]
     stdout: StdioCollector { id: inhibitorCollector }
     onExited: function(code, status) {
-      if (code !== 0 || !root.musicOnlyPlaying) {
+      if (code !== 0 || !root.debouncedMusicOnlyPlaying) {
         root.onlyMusicInhibiting = false
         return
       }
@@ -444,7 +512,7 @@ Item {
     id: inhibitorProbeTimer
     interval: 3000
     repeat: true
-    running: root.musicOnlyPlaying
+    running: root.debouncedMusicOnlyPlaying
     onTriggered: root.probeMusicInhibitors()
   }
 
@@ -457,32 +525,34 @@ Item {
     id: idleMonitor
     // Disabling resets the countdown, so idle time only counts from when
     // playback stops.
-    enabled: root.idleEnabled && !root.mediaInhibit && !root.bypassMusicInhibitor
-    timeout: root.firstIdleTimeoutSeconds
+    enabled: root.idleEnabled && root.idleTimersEnabled && !idleMonitorRearmTimer.running && !root.mediaInhibit && !root.activeBypassMonitor
     respectInhibitors: true
-    onIsIdleChanged: if (!root.bypassMusicInhibitor) root.handleIdleChanged()
+    onIsIdleChanged: {
+      if (!root.activeBypassMonitor) root.handleIdleChanged()
+      if (!isIdle) root.retimeIdleMonitor()
+    }
   }
 
   IdleMonitor {
     id: musicBypassIdleMonitor
-    enabled: root.idleEnabled && !root.mediaInhibit && root.bypassMusicInhibitor
-    timeout: root.firstIdleTimeoutSeconds
+    enabled: root.idleEnabled && root.idleTimersEnabled && !idleMonitorRearmTimer.running && !root.mediaInhibit && root.activeBypassMonitor
     respectInhibitors: false
-    onIsIdleChanged: if (root.bypassMusicInhibitor) root.handleIdleChanged()
+    onIsIdleChanged: {
+      if (root.activeBypassMonitor) root.handleIdleChanged()
+      if (!isIdle) root.retimeIdleMonitor()
+    }
   }
 
   Timer {
     id: screensaverTimer
-    interval: root.screensaverDelaySeconds * 1000
     repeat: false
-    onTriggered: root.launchScreensaver()
+    onTriggered: if (root.screensaverEnabled) root.launchScreensaver()
   }
 
   Timer {
     id: lockTimer
-    interval: root.lockDelaySeconds * 1000
     repeat: false
-    onTriggered: if (root.idleEnabled && root.idledThisCycle) root.lockSystem("lock-timeout")
+    onTriggered: if (root.idleEnabled && root.idledThisCycle && root.lockEnabled) root.lockSystem("lock-timeout")
   }
 
   Timer {
@@ -553,13 +623,10 @@ Item {
     onLoaded: {
       root.userConfigExists = true
       root.parseOurConfig(text())
-      if (!root._legacyMigrationRun) {
-        root._legacyMigrationRun = true
-        legacyMigrationProcess.running = true
-      }
     }
     onLoadFailed: function(error) {
-      if (!root.userConfigExists) bundledConfigFile.reload()
+      root.userConfigExists = false
+      bundledConfigFile.reload()
     }
     onFileChanged: reload()
   }
@@ -577,12 +644,6 @@ Item {
   }
 
   Process {
-    id: legacyMigrationProcess
-    running: false
-    command: ["bash", root.pluginDir + "/bin/ascii-screensaver-migrate-legacy"]
-  }
-
-  Process {
     id: ensureUserConfigDir
     running: false
   }
@@ -590,8 +651,12 @@ Item {
   Component.onCompleted: {
     logEvent("service-ready")
     root.mediaInhibit = root.rawMediaInhibit
+    root.debouncedMusicOnlyPlaying = root.rawMusicOnlyPlaying
+    root.activeBypassMonitor = root.bypassMusicInhibitor
+    retimeIdleMonitor()
     root.probeMusicInhibitors()
     refreshStayAwakeState()
+    if (!visualizerProbe.running) visualizerProbe.running = true
     var userConfigDir = ConfigPaths.userConfigPath().replace(/\/[^/]+$/, "")
     ensureUserConfigDir.command = ["mkdir", "-p", userConfigDir]
     ensureUserConfigDir.running = true

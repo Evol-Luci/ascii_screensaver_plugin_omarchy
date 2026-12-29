@@ -1,8 +1,8 @@
 # Design Spec — Now Playing Overlay & Built-in `spectrum` Audio Visualizer
 
-- **Date:** 2026-12-05
-- **Branch:** `nightly`
-- **Status:** In Progress
+- **Date:** 2026-12-05 (updated 2026-12-29)
+- **Branch:** `nightly` → `main` (`v2.0.0`)
+- **Status:** Implemented (v2.0.0)
 
 ## 1. Now Playing Over the Screensaver
 
@@ -58,7 +58,7 @@
 - Counts audio as playing when either MPRIS reports `mediaPlaying` or PipeWire (`pactl list sink-inputs`) reports an uncorked (`Corked: no`) audio stream.
 
 ### Live Audio Feed (Stock Omarchy, Zero Extra Dependencies)
-- `bin/ascii-screensaver-audio-feed` captures mono 16-bit 44.1 kHz PCM from `@DEFAULT_MONITOR@` using stock `parec` (fallback: `pw-cat --record`) and computes 32 log-spaced FFT bands in pure Python 3 stdlib, atomically writing `$XDG_RUNTIME_DIR/ascii-screensaver/audio-state.js` (`window.__audioUpdate(...)`) at ~30 fps.
+- `bin/ascii-screensaver-audio-feed` captures stereo 16-bit 44.1 kHz PCM from `@DEFAULT_MONITOR@` using stock `parec` (output monitor only — no microphone fallback) and computes 32 log-spaced FFT bands plus true stereo RMS/peak levels (`levelL`, `levelR`, `peakL`, `peakR`) in pure Python 3 stdlib, atomically writing owner-only per-consumer JSONP files (`$XDG_RUNTIME_DIR/ascii-screensaver/audio-state-*.js`, `window.__audioUpdate(...)`) at ~30 fps.
 - `system/viewer.js` polls the validated `audioState` JSONP file when `audioState` is passed and forwards `{ type: 'audio', ... }` to the sandboxed iframe via `postMessage`.
 - When silent (e.g. during settings Preview with no audio playing), `spectrum` smoothly animates with a synthetic demo beat and switches seamlessly to live audio when sound plays.
-- Owned by `bin/ascii-screensaver-cmd` during fullscreen playback and by `LivePreview.qml` during panel preview of `spectrum`.
+- Each consumer owns its own state file and feed process (`audio-state-screensaver.js` in `bin/ascii-screensaver-cmd`, `audio-state-preview.js` in `LivePreview.qml`, and `audio-state-visualizer-$$.js` in `bin/ascii-screensaver-visualizer`), restricted strictly to the explicit allowlist (`spectrum`, `reel_to_reel`, `seismograph`, `lava_lamp`, `pulsar`, `sonar`).

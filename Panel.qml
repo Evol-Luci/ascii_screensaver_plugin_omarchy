@@ -26,9 +26,13 @@ Item {
   property var persistedConfig: ({ enabled: true, mode: "random", selectedAnimation: "terrarium", animations: [] })
   property bool configLoaded: false
   property bool userConfigExists: false
-  property bool _legacyMigrationRun: false
+  property bool legacyBannerDismissed: false
   // Config text waiting for its directory to be created (first save only).
   property string _pendingConfigText: ""
+
+  readonly property var missingLegacyIds: root.userConfigExists
+    ? ConfigMigration.findMissingEnabledLegacy(root.persistedConfig, Object.keys(root.schema), root.userInstalledIds)
+    : []
 
   // "" is the welcome pane, "general" the shared settings, anything else
   // is an animation name.
@@ -175,7 +179,8 @@ Item {
     for (var i = 0; i < list.length; i++) {
       if (list[i] && list[i].name === name) return list[i]
     }
-    var created = { name: name, enabled: true, weight: 5, params: ({}) }
+    var defaults = ConfigMigration.resolveEntry(root.persistedConfig, name, root.userConfigExists)
+    var created = { name: name, enabled: defaults.enabled, weight: defaults.weight, params: ({}) }
     list.push(created)
     root.persistedConfig.animations = list
     return created
@@ -303,13 +308,10 @@ Item {
     onLoaded: {
       root.userConfigExists = true
       root.parsePersistedConfig(text())
-      if (!root._legacyMigrationRun) {
-        root._legacyMigrationRun = true
-        legacyMigrationProcess.running = true
-      }
     }
     onLoadFailed: function(error) {
-      if (!root.userConfigExists) bundledConfigFile.reload()
+      root.userConfigExists = false
+      bundledConfigFile.reload()
     }
     onFileChanged: reload()
   }
@@ -324,17 +326,6 @@ Item {
       root.parsePersistedConfig(text())
     }
     onLoadFailed: function(error) { root.configLoaded = true }
-  }
-
-  Process {
-    id: legacyMigrationProcess
-    running: false
-    command: ["bash", root.pluginDir + "/bin/ascii-screensaver-migrate-legacy"]
-    stdout: StdioCollector { id: legacyMigrationOutput }
-    onExited: function(code) {
-      var n = parseInt(String(legacyMigrationOutput.text || "0").trim(), 10)
-      if (code === 0 && n > 0) userAnimLoader.scan()
-    }
   }
 
   UserAnimationLoader {
@@ -412,6 +403,7 @@ Item {
 
         Text {
           text: "ASCII SCREENSAVER"
+          textFormat: Text.PlainText
           color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
@@ -429,6 +421,7 @@ Item {
         Text {
           // Same Nerd Font glyph (nf-md-monitor) as the bar widget icon.
           text: "󱄄"
+          textFormat: Text.PlainText
           color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.icon
@@ -444,6 +437,7 @@ Item {
 
         Text {
           text: "A living, growing screensaver for Omarchy"
+          textFormat: Text.PlainText
           color: Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
@@ -597,6 +591,7 @@ Item {
               Text {
                 anchors.centerIn: parent
                 text: "Starting preview…"
+                textFormat: Text.PlainText
                 color: Commons.Color.muted
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
@@ -636,6 +631,13 @@ Item {
                   enabledCount: root.enabledCount()
                   marketplaceCount: root.marketplaceInstalledCount
                   mode: root.persistedConfig.mode || "random"
+                  missingLegacyIds: root.legacyBannerDismissed ? [] : root.missingLegacyIds
+                  onRestoreLegacyRequested: {
+                    var ids = root.missingLegacyIds.slice()
+                    root.selection = "marketplace"
+                    marketplaceTab.restoreAnimations(ids)
+                  }
+                  onDismissLegacyBanner: root.legacyBannerDismissed = true
                 }
 
                 GeneralDetail {
@@ -733,6 +735,7 @@ Item {
                 }
 
                 MarketplaceTab {
+                  id: marketplaceTab
                   Layout.fillWidth: true
                   Layout.fillHeight: true
                   visible: root.selection === "marketplace"
@@ -756,9 +759,19 @@ Item {
                     var updated = Object.assign({}, root.userSchema)
                     updated[animId] = schemaEntry
                     root.userSchema = updated
+                    var existingList = root.persistedConfig.animations || []
+                    var hadEntry = false
+                    for (var ei = 0; ei < existingList.length; ei++) {
+                      if (existingList[ei] && existingList[ei].name === animId) {
+                        hadEntry = true
+                        break
+                      }
+                    }
                     var installedEntry = root.ensureEntry(animId)
-                    installedEntry.enabled = true
-                    if (!installedEntry.weight || installedEntry.weight <= 0) installedEntry.weight = 5
+                    if (!hadEntry) {
+                      installedEntry.enabled = true
+                      installedEntry.weight = 5
+                    }
                     root.commit()
                   }
                   onAnimationUninstalled: function(animId) {
