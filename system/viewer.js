@@ -175,13 +175,73 @@
         ]);
 
         const shield = document.getElementById('dismiss-shield');
+        let lastX = -1, lastY = -1, moveCount = 0;
+        let interactive = false;
+
+        // Interactive play-mode pill (plain textContent only — never HTML).
+        const interactiveHint = document.createElement('div');
+        interactiveHint.id = 'interactive-hint';
+        interactiveHint.setAttribute('role', 'status');
+        interactiveHint.setAttribute('aria-live', 'polite');
+        const hintLabel = document.createElement('span');
+        hintLabel.textContent = 'Interactive Mode · Press Esc or I to return';
+        const exitBtn = document.createElement('button');
+        exitBtn.id = 'interactive-exit-btn';
+        exitBtn.type = 'button';
+        exitBtn.title = 'Exit interactive mode';
+        exitBtn.setAttribute('aria-label', 'Exit interactive mode');
+        exitBtn.textContent = '×';
+        interactiveHint.appendChild(hintLabel);
+        interactiveHint.appendChild(exitBtn);
+        document.body.appendChild(interactiveHint);
+
+        const setInteractive = (on) => {
+            interactive = !!on;
+            document.documentElement.classList.toggle('interactive-mode', interactive);
+            shield.style.display = interactive ? 'none' : '';
+            interactiveHint.classList.toggle('visible', interactive);
+            if (frame.contentWindow) {
+                frame.contentWindow.postMessage({ type: 'interactive', active: interactive }, '*');
+            }
+            if (interactive) {
+                frame.focus();
+                if (frame.contentWindow) {
+                    try { frame.contentWindow.focus(); } catch (_) {}
+                }
+            } else {
+                lastX = -1; lastY = -1; moveCount = 0;
+                armed = false;
+                setTimeout(() => { armed = true; }, 300);
+            }
+        };
+
+        exitBtn.addEventListener('click', () => setInteractive(false));
+
+        window.addEventListener('message', (ev) => {
+            const m = ev && ev.data;
+            if (m && m.type === 'exitInteractive' && interactive) {
+                setInteractive(false);
+            }
+        });
+
         shield.addEventListener('mousedown', dismiss);
         document.addEventListener('keydown', (e) => {
+            if (e.key === 'i' || e.key === 'I') {
+                e.preventDefault();
+                setInteractive(!interactive);
+                return;
+            }
+            if (interactive) {
+                if (e.key === 'Escape') {
+                    e.preventDefault();
+                    setInteractive(false);
+                }
+                return;
+            }
             if (IGNORED_DISMISS_KEYS.has(e.key)) return;
             dismiss();
         });
 
-        let lastX = -1, lastY = -1, moveCount = 0;
         shield.addEventListener('mousemove', (e) => {
             if (lastX === -1) { lastX = e.clientX; lastY = e.clientY; return; }
             if (e.clientX === lastX && e.clientY === lastY) return;
