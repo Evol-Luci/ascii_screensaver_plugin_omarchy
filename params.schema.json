@@ -1,7 +1,230 @@
 {
+  "aquarium": {
+    "title": "Aquarium",
+    "hint": "A living coral reef in pure ASCII: schools of articulated reef fish dart, forage, flee a prowling shark, and rest among swaying kelp and coral at night, beneath an undulating water surface, shimmering sunbeams, and dancing seabed caustics. Sea turtles, manta rays, seahorses, and scuttling sand crabs share the habitat through a full day, dusk, and bioluminescent night.",
+    "params": {
+      "speed": {
+        "type": "range",
+        "min": 0.2,
+        "max": 4,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "palette": {
+        "type": "select",
+        "value": "tropical",
+        "options": [
+          "tropical",
+          "deepsea",
+          "freshwater",
+          "twilight",
+          "bioluminescent",
+          "neon",
+          "mono"
+        ]
+      },
+      "fishCount": {
+        "type": "range",
+        "min": 5,
+        "max": 35,
+        "step": 1,
+        "value": 14,
+        "integer": true
+      },
+      "kelpDensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "bubbleRate": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "caustics": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "cycleTime": {
+        "type": "range",
+        "min": 0,
+        "max": 30,
+        "step": 0.5,
+        "value": 8,
+        "integer": false
+      },
+      "predatorRate": {
+        "type": "range",
+        "min": 0,
+        "max": 3,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "feedRate": {
+        "type": "range",
+        "min": 0,
+        "max": 3,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "wildlife": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      }
+    },
+    "version": "2.0.0"
+  },
+  "aurora": {
+    "title": "Aurora",
+    "hint": "A northern night: curtains of aurora with running rays, green at their feet and crimson at their crowns, cycle from quiet arcs through a substorm — flaring, racing, a corona overhead — to slow pulsing, over snowy peaks and a frozen lake that mirrors them. A cabin glows and smokes; a lone watcher stands on the shore.",
+    "params": {
+      "speed": {
+        "type": "range",
+        "min": 0.2,
+        "max": 4,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "palette": {
+        "type": "select",
+        "value": "aurora",
+        "options": [
+          "aurora",
+          "northern",
+          "southern",
+          "neon",
+          "mono"
+        ]
+      },
+      "bands": {
+        "type": "range",
+        "min": 1,
+        "max": 5,
+        "step": 1,
+        "value": 3,
+        "integer": true
+      },
+      "brightness": {
+        "type": "range",
+        "min": 0.2,
+        "max": 2,
+        "step": 0.05,
+        "value": 1,
+        "integer": false
+      },
+      "stars": {
+        "type": "range",
+        "min": 0,
+        "max": 400,
+        "step": 10,
+        "value": 150,
+        "integer": true
+      },
+      "activity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      }
+    },
+    "version": "2.0.0"
+  },
+  "boids": {
+    "title": "Murmuration",
+    "hint": "Starlings over a meadow through a full day: groups settle on the telegraph wire and ripple off it, a falcon stoops on the flock and panic runs through it in waves, and at dusk the flock swells into a murmuration over the wood before streaming down to roost. A heron crosses by day; bats and fireflies come out at night.",
+    "params": {
+      "speed": {
+        "type": "range",
+        "min": 0.2,
+        "max": 4,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "palette": {
+        "type": "select",
+        "value": "birds",
+        "options": [
+          "birds",
+          "autumn",
+          "winter",
+          "mono"
+        ]
+      },
+      "flockSize": {
+        "type": "range",
+        "min": 20,
+        "max": 400,
+        "step": 1,
+        "value": 150,
+        "integer": true
+      },
+      "cohesion": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "value": 1,
+        "integer": false
+      },
+      "separation": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "value": 1,
+        "integer": false
+      },
+      "predator": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
+      },
+      "predatorSpeed": {
+        "type": "range",
+        "min": 0.5,
+        "max": 3,
+        "step": 0.05,
+        "value": 1.35,
+        "integer": false
+      },
+      "cycleTime": {
+        "type": "range",
+        "min": 0,
+        "max": 30,
+        "step": 0.5,
+        "value": 8,
+        "integer": false
+      }
+    },
+    "version": "2.0.0"
+  },
   "bonsai": {
     "title": "Bonsai",
-    "hint": "A bonsai\u2019s life, told slowly: an ens\u014d is brushed onto the wall and a seed falls into the pot, then the tree grows year by year in one of six classic styles, through blossom, full leaf, autumn colour and bare winter branches under snow. An unseen gardener prunes it each summer; a bird visits, incense curls beside a stone lantern, and in time it returns to mist and a new seed falls.",
+    "hint": "A bonsai’s life, told slowly: an ensō is brushed onto the wall and a seed falls into the pot, then the tree grows year by year in one of six classic styles, through blossom, full leaf, autumn colour and bare winter branches under snow. An unseen gardener prunes it each summer; a bird visits, incense curls beside a stone lantern, and in time it returns to mist and a new seed falls.",
     "params": {
       "speed": {
         "type": "range",
@@ -60,484 +283,66 @@
         "value": 15,
         "integer": true
       }
-    }
+    },
+    "version": "2.0.0"
   },
-  "moon": {
-    "title": "Moon",
-    "hint": "Our heavenly moon: tonight's real phase and its place among the zodiac constellations, then its month unfolding \u2014 the terminator sweeping the maria and craters, earthshine on the dark limb, a slow libration \u2014 over a still lake that holds its reflection. Owls and geese cross the disc, meteors fall, and a caption names the phase with a thought for it.",
+  "crystals": {
+    "title": "Crystals",
     "params": {
       "speed": {
         "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "silver",
-        "options": [
-          "silver",
-          "gold",
-          "blood",
-          "blue",
-          "green"
-        ]
-      },
-      "stars": {
-        "type": "range",
-        "min": 0,
-        "max": 300,
-        "step": 10,
-        "value": 120,
-        "integer": true
-      },
-      "floaterFreq": {
-        "type": "range",
-        "min": 0,
+        "min": 0.1,
         "max": 3,
         "step": 0.1,
         "value": 1,
         "integer": false
       },
-      "glowIntensity": {
+      "palette": {
+        "type": "select",
+        "value": "amethyst",
+        "options": [
+          "amethyst",
+          "quartz",
+          "emerald",
+          "obsidian",
+          "ice"
+        ]
+      },
+      "poolGlow": {
         "type": "range",
         "min": 0,
         "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "cycleTime": {
-        "type": "range",
-        "min": 0,
-        "max": 60,
-        "step": 1,
-        "value": 12,
-        "integer": true
-      },
-      "constellations": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      },
-      "captions": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      }
-    }
-  },
-  "crawl": {
-    "title": "Crawl",
-    "hint": "Retro title crawl with selectable episode and text speed.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
         "step": 0.1,
         "value": 1,
         "integer": false
       },
-      "palette": {
-        "type": "select",
-        "value": "gold",
-        "options": [
-          "gold",
-          "white",
-          "green",
-          "blue",
-          "red"
-        ]
-      },
-      "episode": {
+      "dripRate": {
         "type": "range",
-        "min": -1,
+        "min": 0,
         "max": 5,
-        "step": 1,
-        "value": -1,
-        "integer": true
-      }
-    }
-  },
-  "blackhole": {
-    "title": "Black Hole",
-    "hint": "Accretion disk animation with jet toggle, disk size, and inclination.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
         "step": 0.1,
         "value": 1,
         "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "fire",
-        "options": [
-          "fire",
-          "cool",
-          "plasma",
-          "mono"
-        ]
-      },
-      "diskSize": {
-        "type": "range",
-        "min": 0.4,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "jets": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      },
-      "inclination": {
-        "type": "range",
-        "min": 0,
-        "max": 1,
-        "step": 0.01,
-        "value": 0.36,
-        "integer": false
-      }
-    }
-  },
-  "nixie": {
-    "title": "Nixie",
-    "hint": "Vintage nixie tube clock with cathode poisoning, neon glow bloom, and per-tube flicker. Inspired by joeparadiso/nixie-tube-clock.",
-    "params": {
-      "glowColor": {
-        "type": "select",
-        "value": "amber",
-        "options": [
-          "amber",
-          "red",
-          "green",
-          "blue",
-          "white",
-          "purple"
-        ]
-      },
-      "flickerIntensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "poisoningSpeed": {
-        "type": "range",
-        "min": 0.5,
-        "max": 4,
-        "step": 0.1,
-        "value": 1.5,
-        "integer": false
-      },
-      "showSeconds": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      },
-      "tubeStyle": {
-        "type": "select",
-        "value": "classic",
-        "options": [
-          "classic",
-          "slim",
-          "wide"
-        ]
-      },
-      "tubeColons": {
-        "type": "select",
-        "value": 0,
-        "options": [
-          0,
-          1
-        ]
-      }
-    }
-  },
-  "aurora": {
-    "title": "Aurora",
-    "hint": "A northern night: curtains of aurora with running rays, green at their feet and crimson at their crowns, cycle from quiet arcs through a substorm \u2014 flaring, racing, a corona overhead \u2014 to slow pulsing, over snowy peaks and a frozen lake that mirrors them. A cabin glows and smokes; a lone watcher stands on the shore.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "aurora",
-        "options": [
-          "aurora",
-          "northern",
-          "southern",
-          "neon",
-          "mono"
-        ]
-      },
-      "bands": {
-        "type": "range",
-        "min": 1,
-        "max": 5,
-        "step": 1,
-        "value": 3,
-        "integer": true
-      },
-      "brightness": {
-        "type": "range",
-        "min": 0.2,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "stars": {
-        "type": "range",
-        "min": 0,
-        "max": 400,
-        "step": 10,
-        "value": 150,
-        "integer": true
-      },
-      "activity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      }
-    }
-  },
-  "mandelbrot": {
-    "title": "Mandelbrot",
-    "hint": "Zooming ASCII fractal with auto-jumping boundary regions.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "classic",
-        "options": [
-          "classic",
-          "fire",
-          "ocean",
-          "neon",
-          "mono"
-        ]
-      },
-      "maxIter": {
-        "type": "range",
-        "min": 16,
-        "max": 256,
-        "step": 16,
-        "value": 64,
-        "integer": true
-      },
-      "charset": {
-        "type": "select",
-        "value": "classic",
-        "options": [
-          "classic",
-          "blocks",
-          "dots"
-        ]
-      },
-      "autoJump": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      }
-    }
-  },
-  "pipes": {
-    "title": "Pipes",
-    "hint": "Glossy 3D pipes grow through a lattice, turning at elbows and ball joints \u2014 shaded like real lit metal tubes, then rendered as ASCII by brightness \u2014 dissolving and rebuilding from a fresh angle each time.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "blue",
-        "options": [
-          "blue",
-          "green",
-          "amber",
-          "neon",
-          "mono"
-        ]
       },
       "density": {
         "type": "range",
-        "min": 1,
-        "max": 12,
-        "step": 1,
-        "value": 6,
-        "integer": true
+        "min": 0.2,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
       },
-      "fading": {
+      "glowworms": {
         "type": "select",
         "value": 1,
         "options": [
           0,
           1
         ]
-      },
-      "spawnRate": {
-        "type": "range",
-        "min": 0.2,
-        "max": 3,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
       }
-    }
-  },
-  "fluid": {
-    "title": "Fluid",
-    "hint": "Real-time fluid dynamics simulation with dye injection rendered in ASCII.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "plasma",
-        "options": [
-          "plasma",
-          "ocean",
-          "fire",
-          "neon",
-          "mono"
-        ]
-      },
-      "resolution": {
-        "type": "select",
-        "value": "medium",
-        "options": [
-          "low",
-          "medium",
-          "high",
-          "ultra"
-        ]
-      },
-      "diffusion": {
-        "type": "range",
-        "min": 0,
-        "max": 0.01,
-        "step": 0.0001,
-        "value": 0.0001,
-        "integer": false
-      },
-      "viscosity": {
-        "type": "range",
-        "min": 0,
-        "max": 0.001,
-        "step": 5e-05,
-        "value": 0,
-        "integer": false
-      },
-      "dyeFade": {
-        "type": "range",
-        "min": 0.98,
-        "max": 1,
-        "step": 0.001,
-        "value": 0.995,
-        "integer": false
-      }
-    }
-  },
-  "thunderstorm": {
-    "title": "Thunderstorm",
-    "hint": "A storm with a life: it gathers, breaks, peaks and clears. Rain drives in gusts, branching bolts strike and crawl the cloud base, each flash silhouetting the land, the sky rumbles, and a rainbow follows. Each palette is its own place: plains with a farmhouse, a tropical coast, desert mesas, or arctic thundersnow.",
-    "params": {
-      "intensity": {
-        "type": "range",
-        "min": 0.2,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "wind": {
-        "type": "range",
-        "min": -1,
-        "max": 1,
-        "step": 0.05,
-        "value": 0.3,
-        "integer": false
-      },
-      "lightning": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "tempest",
-        "options": [
-          "tempest",
-          "tropical",
-          "desert",
-          "arctic",
-          "mono"
-        ]
-      },
-      "cycleTime": {
-        "type": "range",
-        "min": 0,
-        "max": 20,
-        "step": 0.5,
-        "value": 4,
-        "integer": false
-      }
-    }
+    },
+    "version": "2.0.0",
+    "hint": "A subterranean crystal cathedral: faceted hexagonal mineral clusters nucleate and grow from vaulted arches and rocky ledges, shimmering with internal piezoelectric waves above a mirror-still underground lake. Hanging glowworm threads sway in the dark, droplets splash into expanding ripples that cast dancing caustics onto the cave roof, and a blind cave fish glides beneath the reflections."
   },
   "incense": {
     "title": "Incense",
@@ -627,11 +432,12 @@
           1
         ]
       }
-    }
+    },
+    "version": "2.0.0"
   },
-  "campfire": {
-    "title": "Campfire",
-    "hint": "A fire in a clearing: flames from a small heat simulation over crossed logs in a ring of stones, crackles throwing sparks, embers rising toward stars glimpsed through the canopy. The firelight breathes on the trunks around it; someone sits in stillness; an owl watches, a deer steps to the edge of the light, moths circle.",
+  "moon": {
+    "title": "Moon",
+    "hint": "Our heavenly moon: tonight's real phase and its place among the zodiac constellations, then its month unfolding — the terminator sweeping the maria and craters, earthshine on the dark limb, a slow libration — over a still lake that holds its reflection. Owls and geese cross the disc, meteors fall, and a caption names the phase with a thought for it.",
     "params": {
       "speed": {
         "type": "range",
@@ -643,365 +449,129 @@
       },
       "palette": {
         "type": "select",
-        "value": "warm",
+        "value": "silver",
         "options": [
-          "warm",
-          "blueFlame",
-          "greenFlame",
-          "violetFlame",
-          "mono"
+          "silver",
+          "gold",
+          "blood",
+          "blue",
+          "green"
         ]
       },
-      "flameHeight": {
-        "type": "range",
-        "min": 0.5,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "emberRate": {
+      "stars": {
         "type": "range",
         "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "crackleIntensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "forestSilhouette": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      },
-      "wildlife": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      }
-    }
-  },
-  "planet": {
-    "title": "Planet",
-    "hint": "Rotating planet sphere with atmosphere, optional rings, and polar aurora.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 0.5,
-        "integer": false
-      },
-      "planetColor": {
-        "type": "select",
-        "value": "earth",
-        "options": [
-          "earth",
-          "mars",
-          "ice",
-          "gas",
-          "lava",
-          "ocean",
-          "mono"
-        ]
-      },
-      "planetSize": {
-        "type": "range",
-        "min": 0.3,
-        "max": 1.5,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "rings": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      },
-      "atmosphereColor": {
-        "type": "select",
-        "value": "cyan",
-        "options": [
-          "cyan",
-          "amber",
-          "violet",
-          "green",
-          "red",
-          "white"
-        ]
-      },
-      "atmosphereDensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "atmosphereTurbulence": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.05,
-        "value": 0.6,
-        "integer": false
-      },
-      "atmosphereDirection": {
-        "type": "range",
-        "min": -1,
-        "max": 1,
-        "step": 0.05,
-        "value": 0.3,
-        "integer": false
-      },
-      "aurora": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      }
-    }
-  },
-  "gameoflife": {
-    "title": "Game of Life",
-    "hint": "Conway cells rendered as growing and wilting garden glyphs.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "spring",
-        "options": [
-          "spring",
-          "autumn",
-          "neon",
-          "mono"
-        ]
-      },
-      "cellSize": {
-        "type": "range",
-        "min": 8,
-        "max": 32,
-        "step": 1,
-        "value": 16,
+        "max": 300,
+        "step": 10,
+        "value": 120,
         "integer": true
       },
-      "density": {
+      "floaterFreq": {
         "type": "range",
         "min": 0,
-        "max": 1,
-        "step": 0.01,
-        "value": 0.35,
-        "integer": false
-      },
-      "reseedMode": {
-        "type": "select",
-        "value": "mixed",
-        "options": [
-          "random",
-          "classic",
-          "mixed"
-        ]
-      }
-    }
-  },
-  "sandmandala": {
-    "title": "Sand Mandala",
-    "hint": "Radial sand mandala that builds grain by grain, holds, dissolves, and rebuilds.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "tibetan",
-        "options": [
-          "tibetan",
-          "desert",
-          "ocean",
-          "jewel",
-          "mono"
-        ]
-      },
-      "symmetry": {
-        "type": "select",
-        "value": 8,
-        "options": [
-          4,
-          6,
-          8,
-          12
-        ]
-      },
-      "holdTime": {
-        "type": "range",
-        "min": 0,
-        "max": 900,
-        "step": 30,
-        "value": 300,
-        "integer": true
-      },
-      "dissolveStyle": {
-        "type": "select",
-        "value": "wind",
-        "options": [
-          "sweep",
-          "wind",
-          "fade"
-        ]
-      }
-    }
-  },
-  "boids": {
-    "title": "Murmuration",
-    "hint": "Starlings over a meadow through a full day: groups settle on the telegraph wire and ripple off it, a falcon stoops on the flock and panic runs through it in waves, and at dusk the flock swells into a murmuration over the wood before streaming down to roost. A heron crosses by day; bats and fireflies come out at night.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "birds",
-        "options": [
-          "birds",
-          "autumn",
-          "winter",
-          "mono"
-        ]
-      },
-      "flockSize": {
-        "type": "range",
-        "min": 20,
-        "max": 400,
-        "step": 1,
-        "value": 150,
-        "integer": true
-      },
-      "cohesion": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "separation": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "predator": {
-        "type": "select",
-        "value": 1,
-        "options": [
-          0,
-          1
-        ]
-      },
-      "predatorSpeed": {
-        "type": "range",
-        "min": 0.5,
         "max": 3,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
         "step": 0.05,
-        "value": 1.35,
+        "value": 1,
         "integer": false
       },
       "cycleTime": {
         "type": "range",
         "min": 0,
-        "max": 30,
-        "step": 0.5,
-        "value": 8,
-        "integer": false
-      }
-    }
-  },
-  "windchimes": {
-    "title": "Wind Chimes",
-    "hint": "Hanging chime tubes swaying as damped pendulums in a gusty breeze, with proximity glint flashes and synthesized bell tones (press M to toggle sound).",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "bronze",
-        "options": [
-          "bronze",
-          "silver",
-          "bamboo",
-          "glass",
-          "mono"
-        ]
-      },
-      "chimeCount": {
-        "type": "range",
-        "min": 3,
-        "max": 7,
+        "max": 60,
         "step": 1,
-        "value": 5,
+        "value": 12,
         "integer": true
       },
-      "windStrength": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
+      "constellations": {
+        "type": "select",
         "value": 1,
-        "integer": false
+        "options": [
+          0,
+          1
+        ]
       },
-      "gustFrequency": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
+      "captions": {
+        "type": "select",
         "value": 1,
-        "integer": false
+        "options": [
+          0,
+          1
+        ]
+      }
+    },
+    "version": "2.0.0"
+  },
+  "nixie": {
+    "title": "Nixie Clock",
+    "hint": "Authentic IN-18 gas-discharge Nixie clock in pure text: glass tubes with exhaust tips, hexagonal anode mesh, stacked cathode silhouettes, smooth ionization crossfades, 60Hz hum flicker, cascading anti-poisoning sweeps, optional date and AM/PM strip, and walnut, brass, slate, or floating bases.",
+    "params": {
+      "glowColor": {
+        "type": "select",
+        "value": "amber",
+        "options": [
+          "amber",
+          "vintage",
+          "red",
+          "green",
+          "blue",
+          "vfd",
+          "white",
+          "purple"
+        ]
       },
-      "doublePendulum": {
+      "tubeStyle": {
+        "type": "select",
+        "value": "classic",
+        "options": [
+          "classic",
+          "slim",
+          "wide",
+          "dome"
+        ]
+      },
+      "chassis": {
+        "type": "select",
+        "value": "walnut",
+        "options": [
+          "walnut",
+          "brass",
+          "slate",
+          "floating"
+        ]
+      },
+      "timeFormat": {
+        "type": "select",
+        "value": "24h",
+        "options": [
+          "24h",
+          "12h"
+        ]
+      },
+      "showSeconds": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
+      },
+      "showDate": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
+      },
+      "tubeColons": {
         "type": "select",
         "value": 0,
         "options": [
@@ -1009,135 +579,113 @@
           1
         ]
       },
-      "soundType": {
+      "flickerIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "poisoningSpeed": {
+        "type": "range",
+        "min": 0,
+        "max": 4,
+        "step": 0.1,
+        "value": 1.5,
+        "integer": false
+      },
+      "glowIntensity": {
+        "type": "range",
+        "min": 0,
+        "max": 2,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      }
+    },
+    "version": "2.0.0"
+  },
+  "pendulum_wave": {
+    "title": "Pendulum Wave",
+    "hint": "A kinetic museum physics sculpture in pure text: uncoupled pendulums with graduated periods swing through travelling sine waves, double helices, and synchronized alignments. Switch between 3D Braille brass gantry with selectable viewing angles and classic 2D view.",
+    "params": {
+      "speed": {
+        "type": "range",
+        "value": 0.25,
+        "min": 0.05,
+        "max": 1,
+        "step": 0.025,
+        "integer": false
+      },
+      "palette": {
         "type": "select",
-        "value": "bell",
+        "value": "spectrum",
         "options": [
-          "bell",
-          "crystal",
-          "wood",
-          "gong"
+          "spectrum",
+          "warm",
+          "cool",
+          "brass",
+          "mono"
         ]
       },
-      "pitch": {
+      "viewMode": {
+        "type": "select",
+        "value": "3d",
+        "options": [
+          "3d",
+          "2d"
+        ]
+      },
+      "viewAngle": {
+        "type": "select",
+        "value": "three_quarter",
+        "options": [
+          "three_quarter",
+          "end_on",
+          "side",
+          "overhead",
+          "orbit"
+        ]
+      },
+      "pendulumCount": {
         "type": "range",
-        "min": 2,
-        "max": 5,
+        "value": 18,
+        "min": 8,
+        "max": 24,
+        "step": 1,
+        "integer": true
+      },
+      "cycleTime": {
+        "type": "range",
+        "value": 8,
+        "min": 4,
+        "max": 16,
+        "step": 0.5,
+        "integer": false
+      },
+      "swingAngle": {
+        "type": "range",
+        "value": 0.55,
+        "min": 0.1,
+        "max": 0.8,
         "step": 0.05,
-        "value": 2,
-        "integer": false
-      }
-    }
-  },
-  "vinyl": {
-    "title": "Vinyl Spin",
-    "hint": "Spinning turntable with a rotating groove sheen, procedural radial label, tracking tonearm, and lamplit dust motes.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
         "integer": false
       },
-      "palette": {
-        "type": "select",
-        "value": "vinylBlack",
-        "options": [
-          "vinylBlack",
-          "red",
-          "blue",
-          "gold",
-          "mono"
-        ]
-      },
-      "dustDensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "lampGlow": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      }
-    }
-  },
-  "waterfall": {
-    "title": "Waterfall",
-    "hint": "A living gorge: a river pours over the lip as a particle simulation, breaking into spray and churning foam that drifts downstream; the flow swells with rain; mist holds a rainbow. Dippers bob on stones, swifts nest behind the fall, trout leap at dusk, a kingfisher darts past and a deer comes down to drink, under a day and night.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "clear",
-        "options": [
-          "clear",
-          "glacier",
-          "jungle",
-          "moonlit",
-          "mono"
-        ]
-      },
-      "flowDensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "mistIntensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "rainbow": {
+      "showRibbon": {
         "type": "select",
         "value": 1,
         "options": [
           0,
           1
         ]
-      },
-      "cycleTime": {
-        "type": "range",
-        "min": 0,
-        "max": 30,
-        "step": 0.5,
-        "value": 8,
-        "integer": false
-      },
-      "wildlife": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
-  "jellyfish": {
-    "title": "Jellyfish Drift",
-    "hint": "Bioluminescent jellyfish drifting through deep-sea darkness with pulsing bell glow, wavy trailing tentacles, and plankton sparkle.",
+  "pipes": {
+    "title": "Pipes",
+    "hint": "Glossy 3D pipes grow through a lattice, turning at elbows and ball joints — shaded like real lit metal tubes, then rendered as ASCII by brightness — dissolving and rebuilding from a fresh angle each time.",
     "params": {
       "speed": {
         "type": "range",
@@ -1152,195 +700,187 @@
         "value": "blue",
         "options": [
           "blue",
-          "purple",
-          "teal",
-          "pink",
+          "green",
+          "amber",
+          "neon",
           "mono"
         ]
       },
-      "jellyfishCount": {
+      "density": {
         "type": "range",
-        "min": 3,
-        "max": 10,
+        "min": 1,
+        "max": 12,
         "step": 1,
         "value": 6,
         "integer": true
+      },
+      "fading": {
+        "type": "select",
+        "value": 1,
+        "options": [
+          0,
+          1
+        ]
+      },
+      "spawnRate": {
+        "type": "range",
+        "min": 0.2,
+        "max": 3,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      }
+    },
+    "version": "2.0.0"
+  },
+  "sandmandala": {
+    "title": "Sand Mandala",
+    "hint": "A candlelit sacred sand mandala laid grain by grain by symmetrical chak-pur funnels — building lotus rings, palace gates, and braided mineral patterns in ASCII and Braille before dissolving in wind, spiral vortex, or ceremonial brush sweeps.",
+    "params": {
+      "speed": {
+        "type": "range",
+        "min": 0.2,
+        "max": 4,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "palette": {
+        "type": "select",
+        "value": "tibetan",
+        "options": [
+          "tibetan",
+          "temple",
+          "desert",
+          "ocean",
+          "jewel",
+          "indigo",
+          "mono"
+        ]
+      },
+      "symmetry": {
+        "type": "select",
+        "value": 8,
+        "options": [
+          4,
+          6,
+          8,
+          12
+        ]
+      },
+      "complexity": {
+        "type": "select",
+        "value": "intricate",
+        "options": [
+          "minimal",
+          "classic",
+          "intricate"
+        ]
+      },
+      "glyphStyle": {
+        "type": "select",
+        "value": "hybrid",
+        "options": [
+          "hybrid",
+          "ascii",
+          "braille"
+        ]
+      },
+      "holdTime": {
+        "type": "range",
+        "min": 0,
+        "max": 60,
+        "step": 5,
+        "value": 12,
+        "integer": true
+      },
+      "dissolveStyle": {
+        "type": "select",
+        "value": "cycle",
+        "options": [
+          "cycle",
+          "wind",
+          "sweep",
+          "vortex",
+          "fade"
+        ]
       },
       "glowIntensity": {
         "type": "range",
         "min": 0,
         "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      },
-      "driftCurrents": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.05,
-        "value": 1,
-        "integer": false
-      }
-    }
-  },
-  "terrarium": {
-    "title": "Terrarium",
-    "hint": "A living ecosystem: plants grow, seed, wilt and decay; fungi recycle litter into soil nutrients; detritivores, leaf-grazing snails, a centipede predator, and a foraging ant colony cycle through closed water, nutrient, and light cycles under day/night and seasons. Nothing goes extinct.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "mossy",
-        "options": [
-          "mossy",
-          "tropical",
-          "desert",
-          "autumn",
-          "mono"
-        ]
-      },
-      "plantDensity": {
-        "type": "range",
-        "min": 1,
-        "max": 5,
-        "step": 1,
-        "value": 3,
-        "integer": true
-      },
-      "condensation": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "growthCycle": {
-        "type": "select",
-        "value": "loop",
-        "options": [
-          "loop",
-          "static"
-        ]
-      },
-      "cycleTime": {
-        "type": "range",
-        "min": 0,
-        "max": 30,
-        "step": 0.5,
-        "value": 8,
-        "integer": false
-      },
-      "seasonTime": {
-        "type": "range",
-        "min": 0,
-        "max": 60,
-        "step": 1,
-        "value": 24,
-        "integer": true
-      },
-      "faunaRate": {
-        "type": "range",
-        "min": 0,
-        "max": 3,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "predatorRate": {
-        "type": "range",
-        "min": 0,
-        "max": 3,
         "step": 0.1,
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
-  "aquarium": {
-    "title": "Aquarium",
-    "hint": "A living reef: the fish school rests at night, flees a roaming predator, and swarms feeding events, under a day/night lighting cycle with sunbeams, plankton, kelp, and sand crabs.",
+  "spectrum": {
+    "title": "Spectrum",
+    "hint": "A live ASCII audio visualizer driven by system audio over PipeWire: classic rising equalizer bars with peak caps, a mirrored horizon, layered waveform ribbons, or a circular starburst. Only joins screensaver playback when audio is playing (always or in weighted rotation); falls back to a smooth demo beat during silent previews.",
     "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
+      "style": {
+        "type": "select",
+        "value": "random",
+        "options": [
+          "random",
+          "bars",
+          "mirror",
+          "wave",
+          "radial"
+        ]
       },
       "palette": {
         "type": "select",
-        "value": "tropical",
+        "value": "neon",
         "options": [
-          "tropical",
-          "deepsea",
-          "freshwater",
           "neon",
+          "emerald",
+          "amber",
+          "sunset",
+          "ocean",
           "mono"
         ]
       },
-      "fishCount": {
+      "speed": {
         "type": "range",
-        "min": 5,
-        "max": 20,
-        "step": 1,
-        "value": 10,
+        "min": 0.2,
+        "max": 4,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      },
+      "sensitivity": {
+        "type": "range",
+        "min": 0.3,
+        "max": 3,
+        "step": 0.1,
+        "value": 1.2,
+        "integer": false
+      },
+      "bars": {
+        "type": "range",
+        "min": 16,
+        "max": 64,
+        "step": 4,
+        "value": 32,
         "integer": true
       },
-      "kelpDensity": {
+      "peaks": {
         "type": "range",
         "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "bubbleRate": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "cycleTime": {
-        "type": "range",
-        "min": 0,
-        "max": 30,
-        "step": 0.5,
-        "value": 8,
-        "integer": false
-      },
-      "predatorRate": {
-        "type": "range",
-        "min": 0,
-        "max": 3,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "feedRate": {
-        "type": "range",
-        "min": 0,
-        "max": 3,
-        "step": 0.1,
-        "value": 1,
+        "max": 1,
+        "step": 0.05,
+        "value": 0.7,
         "integer": false
       }
-    }
+    },
+    "version": "1.0.0"
   },
   "spiderweb": {
     "title": "Spider Web",
-    "hint": "An orb weaver's night: she spins a real orb web \u2014 frame, radii, then the capture spiral from outside in \u2014 between garden twigs, silk swaying and beaded with moonlit dew. Moths blunder in and she runs out to wrap them; wasps send her to her leaf hide; birds tear through and she mends the damage thread by thread.",
+    "hint": "An orb weaver's night: she spins a real orb web — frame, radii, then the capture spiral from outside in — between garden twigs, silk swaying and beaded with moonlit dew. Moths blunder in and she runs out to wrap them; wasps send her to her leaf hide; birds tear through and she mends the damage thread by thread.",
     "params": {
       "speed": {
         "type": "range",
@@ -1411,11 +951,12 @@
         "value": 1,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   },
-  "volcano": {
-    "title": "Volcanic Flow",
-    "hint": "Night mountain with a glowing crater, lava flowing down a fixed channel, eruption sparks, and a rising smoke plume.",
+  "terrarium": {
+    "title": "Terrarium",
+    "hint": "A living botanical ecosystem sealed in a handcrafted glass vessel: layered pebbles, charcoal, soil, and lush moss nourish unfurling ferns, climbing ivy, blossoms, and fruiting fungi through shifting seasons and sunbeams. Condensation beads and drips down the glass while snails, isopods, ants, nocturnal fireflies, and a prowling centipede share the closed world.",
     "params": {
       "speed": {
         "type": "range",
@@ -1427,54 +968,27 @@
       },
       "palette": {
         "type": "select",
-        "value": "classic",
+        "value": "mossy",
         "options": [
-          "classic",
-          "sulfur",
-          "obsidian",
-          "blueFlame",
+          "mossy",
+          "tropical",
+          "desert",
+          "autumn",
+          "bioluminescent",
+          "victorian",
           "mono"
         ]
       },
-      "flowIntensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
+      "vessel": {
+        "type": "select",
+        "value": "jar",
+        "options": [
+          "jar",
+          "wardian",
+          "dome"
+        ]
       },
-      "eruptionRate": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "smokeDensity": {
-        "type": "range",
-        "min": 0,
-        "max": 2,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      }
-    }
-  },
-  "oscilloscope": {
-    "title": "Oscilloscope",
-    "hint": "A CRT lab instrument left running forever \u2014 a glowing phosphor Lissajous trace with decay, scanlines and bloom.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
-      },
-      "complexity": {
+      "plantDensity": {
         "type": "range",
         "min": 1,
         "max": 6,
@@ -1482,304 +996,105 @@
         "value": 3,
         "integer": true
       },
-      "phosphorDecay": {
-        "type": "range",
-        "min": 0.8,
-        "max": 0.99,
-        "step": 0.01,
-        "value": 0.92,
-        "integer": false
-      },
-      "noise": {
+      "condensation": {
         "type": "range",
         "min": 0,
-        "max": 1,
-        "step": 0.05,
-        "value": 0.2,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "phosphor",
-        "options": [
-          "phosphor",
-          "amber",
-          "blue"
-        ]
-      },
-      "shapeSet": {
-        "type": "select",
-        "value": "all",
-        "options": [
-          "all",
-          "curves",
-          "geometric",
-          "waveforms"
-        ]
-      },
-      "cyclePeriod": {
-        "type": "range",
-        "min": 4,
-        "max": 40,
-        "step": 1,
-        "value": 14,
-        "integer": true
-      },
-      "morphTime": {
-        "type": "range",
-        "min": 0.3,
-        "max": 5,
+        "max": 2,
         "step": 0.1,
-        "value": 1.5,
-        "integer": false
-      }
-    }
-  },
-  "pendulum_wave": {
-    "title": "Pendulum Wave",
-    "hint": "Pendulums of progressively shorter period swinging in and out of phase \u2014 travelling waves that periodically snap back into perfect sync.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.05,
-        "max": 1,
-        "step": 0.025,
-        "value": 0.25,
+        "value": 1,
         "integer": false
       },
-      "palette": {
+      "growthCycle": {
         "type": "select",
-        "value": "spectrum",
+        "value": "loop",
         "options": [
-          "spectrum",
-          "warm",
-          "cool",
-          "mono"
+          "loop",
+          "static"
         ]
-      },
-      "pendulumCount": {
-        "type": "range",
-        "min": 8,
-        "max": 24,
-        "step": 1,
-        "value": 18,
-        "integer": true
       },
       "cycleTime": {
         "type": "range",
-        "min": 4,
-        "max": 16,
+        "min": 0,
+        "max": 30,
         "step": 0.5,
         "value": 8,
         "integer": false
       },
-      "swingAngle": {
+      "seasonTime": {
         "type": "range",
-        "min": 0.1,
-        "max": 0.8,
-        "step": 0.05,
-        "value": 0.4,
+        "min": 0,
+        "max": 120,
+        "step": 2,
+        "value": 24,
         "integer": false
-      }
-    }
-  },
-  "glitch_field": {
-    "title": "Glitch Field",
-    "hint": "A broken digital reality \u2014 a character grid torn by drifting corruption bands, RGB split, scanline tearing and packet loss.",
-    "params": {
-      "speed": {
+      },
+      "faunaRate": {
         "type": "range",
-        "min": 0.2,
-        "max": 4,
+        "min": 0,
+        "max": 3,
         "step": 0.1,
         "value": 1,
         "integer": false
       },
-      "palette": {
-        "type": "select",
-        "value": "terminal",
-        "options": [
-          "terminal",
-          "amber",
-          "vapor",
-          "mono"
-        ]
-      },
-      "density": {
+      "predatorRate": {
         "type": "range",
         "min": 0,
-        "max": 1,
+        "max": 3,
+        "step": 0.1,
+        "value": 1,
+        "integer": false
+      }
+    },
+    "version": "2.0.0"
+  },
+  "thunderstorm": {
+    "title": "Thunderstorm",
+    "hint": "A storm with a life: it gathers, breaks, peaks and clears. Rain drives in gusts, branching bolts strike and crawl the cloud base, each flash silhouetting the land, the sky rumbles, and a rainbow follows. Each palette is its own place: plains with a farmhouse, a tropical coast, desert mesas, or arctic thundersnow.",
+    "params": {
+      "intensity": {
+        "type": "range",
+        "min": 0.2,
+        "max": 2,
         "step": 0.05,
-        "value": 0.8,
+        "value": 1,
         "integer": false
       },
-      "corruptionRate": {
+      "wind": {
         "type": "range",
-        "min": 0,
+        "min": -1,
         "max": 1,
         "step": 0.05,
-        "value": 0.2,
+        "value": 0.3,
         "integer": false
       },
-      "scanBands": {
-        "type": "range",
-        "min": 0,
-        "max": 6,
-        "step": 1,
-        "value": 3,
-        "integer": true
-      },
-      "chaos": {
+      "lightning": {
         "type": "range",
         "min": 0,
         "max": 2,
         "step": 0.1,
         "value": 1,
         "integer": false
-      }
-    }
-  },
-  "cyber_deck": {
-    "title": "Cyber Deck",
-    "hint": "A fictional 1998 hacker terminal that never finishes booting \u2014 boot sequence, hex dumps, hardware diagrams, glitches and the occasional kernel panic.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
       },
-      "terminalStyle": {
+      "palette": {
         "type": "select",
-        "value": "amber",
+        "value": "tempest",
         "options": [
-          "amber",
-          "green",
-          "blue"
+          "tempest",
+          "tropical",
+          "desert",
+          "arctic",
+          "mono"
         ]
-      },
-      "corruption": {
-        "type": "range",
-        "min": 0,
-        "max": 1,
-        "step": 0.05,
-        "value": 0.2,
-        "integer": false
-      },
-      "bootCycle": {
-        "type": "range",
-        "min": 0,
-        "max": 1,
-        "step": 1,
-        "value": 1,
-        "integer": true
-      },
-      "scrollSpeed": {
-        "type": "range",
-        "min": 1,
-        "max": 20,
-        "step": 1,
-        "value": 8,
-        "integer": true
-      }
-    }
-  },
-  "attractor": {
-    "title": "Attractor",
-    "hint": "A particle tracing a real strange-attractor equation \u2014 Lorenz butterfly and R\u00f6ssler ribbon rendered as speed-weighted ASCII glyphs through a slowly rotating 3D camera.",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.2,
-        "max": 4,
-        "step": 0.1,
-        "value": 1,
-        "integer": false
       },
       "cycleTime": {
         "type": "range",
-        "min": 10,
-        "max": 60,
-        "step": 1,
-        "value": 30,
-        "integer": true
-      },
-      "trailLength": {
-        "type": "range",
-        "min": 200,
-        "max": 2000,
-        "step": 50,
-        "value": 800,
-        "integer": true
-      },
-      "rotationSpeed": {
-        "type": "range",
         "min": 0,
-        "max": 0.5,
-        "step": 0.01,
-        "value": 0.1,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "ice",
-        "options": [
-          "ice",
-          "ember",
-          "spectrum",
-          "mono"
-        ]
-      }
-    }
-  },
-  "crystals": {
-    "title": "Crystals",
-    "params": {
-      "speed": {
-        "type": "range",
-        "min": 0.1,
-        "max": 3.0,
-        "step": 0.1,
-        "value": 1.0,
-        "integer": false
-      },
-      "palette": {
-        "type": "select",
-        "value": "amethyst",
-        "options": [
-          "amethyst",
-          "quartz",
-          "emerald",
-          "obsidian",
-          "ice"
-        ]
-      },
-      "poolGlow": {
-        "type": "range",
-        "min": 0.0,
-        "max": 2.0,
-        "step": 0.1,
-        "value": 1.0,
-        "integer": false
-      },
-      "dripRate": {
-        "type": "range",
-        "min": 0.0,
-        "max": 5.0,
-        "step": 0.1,
-        "value": 1.0,
-        "integer": false
-      },
-      "density": {
-        "type": "range",
-        "min": 0.2,
-        "max": 2.0,
-        "step": 0.1,
-        "value": 1.0,
+        "max": 20,
+        "step": 0.5,
+        "value": 4,
         "integer": false
       }
-    }
+    },
+    "version": "2.0.0"
   }
 }

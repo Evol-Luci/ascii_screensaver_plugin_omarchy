@@ -35,9 +35,11 @@ if [[ ! "$ANIMATION" =~ ^[A-Za-z0-9_-]+$ ]]; then
   exit 1
 fi
 
-ANIM_DIR="${PLUGIN_ROOT}/animations/${ANIMATION}/index.html"
+# Prefer a Marketplace/user-installed override over the bundled built-in copy
+# so newer Marketplace versions of built-in animations take effect immediately.
+ANIM_DIR="${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html"
 if [[ ! -f "$ANIM_DIR" ]]; then
-  ANIM_DIR="${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html"
+  ANIM_DIR="${PLUGIN_ROOT}/animations/${ANIMATION}/index.html"
 fi
 
 if [[ ! -f "$ANIM_DIR" ]]; then
@@ -81,9 +83,12 @@ else
   SCREENSAVER_CONFIG="${PLUGIN_ROOT}/screensaver-config.json"
 fi
 if [[ -z "${ANIM_PARAMS:-}" ]] && [[ -f "$SCREENSAVER_CONFIG" ]] && command -v jq &>/dev/null; then
-  # URL-encode param values to handle special chars (&, =, spaces, etc.)
+  # URL-encode param values to handle special chars (&, =, spaces, etc.).
+  # Strip viewer-reserved keys so an animation config can never smuggle flags
+  # like interactive=1 or audioState=.
   ANIM_PARAMS=$(jq -r --arg name "$ANIMATION" '
     (.animations[] | select(.name == $name) | .params // {})
+    | del(.interactive, .audioState, .state, .anim, .path, .screensaver, .meta_title, .meta_description, .meta_author)
     | to_entries
     | map("\(.key)=\(.value | @uri)")
     | join("&")
@@ -97,8 +102,8 @@ fi
 # authors never write their own: from the animation's manifest.json when it
 # has one (marketplace installs), else from the bundled params.schema.json.
 # The viewer renders these as plain text, never HTML.
+MANIFEST="$(dirname "$ANIM_DIR")/manifest.json"
 if command -v jq &>/dev/null; then
-  MANIFEST="$(dirname "$ANIM_DIR")/manifest.json"
   META_PARAMS=""
   if [[ -f "$MANIFEST" ]]; then
     META_PARAMS=$(jq -r '
@@ -118,10 +123,33 @@ if command -v jq &>/dev/null; then
   [[ -n "$META_PARAMS" ]] && HTML_URL="${HTML_URL}&${META_PARAMS}"
 fi
 
+AUDIO_FEED_PID=""
+
+needs_audio_feed() {
+  case "$ANIMATION" in
+    spectrum|reel_to_reel|seismograph|lava_lamp|pulsar|sonar) return 0 ;;
+  esac
+  return 1
+}
+
+supports_interactive() {
+  case "$ANIMATION" in
+    ant_farm|magnetic_filings|origami|sonar|sumi_e) return 0 ;;
+  esac
+  return 1
+}
+
 exit_screensaver() {
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null \
     || hyprctl keyword cursor:invisible false &>/dev/null || true
-  pkill -f "animations/${ANIMATION}/index.html" 2>/dev/null
+  if [[ -n "$AUDIO_FEED_PID" ]]; then
+    kill "$AUDIO_FEED_PID" 2>/dev/null || true
+  fi
+  pkill -f "[s]ystem/viewer\.html\?anim=${ANIMATION}&" 2>/dev/null || true
+  if needs_audio_feed; then
+    pkill -f "[a]scii-screensaver-audio-feed .*audio-state-screensaver\.js" 2>/dev/null || true
+    rm -f "${RUN_DIR}/audio-state-screensaver.js" 2>/dev/null || true
+  fi
   exit 0
 }
 
@@ -131,9 +159,22 @@ hyprctl eval 'hl.config({ cursor = { invisible = true } })' &>/dev/null \
   || hyprctl keyword cursor:invisible true &>/dev/null
 
 RUN_DIR="${XDG_RUNTIME_DIR}/ascii-screensaver"
-mkdir -p "$RUN_DIR"
+mkdir -p -m 0700 "$RUN_DIR"
 CHROMIUM_USER_DATA_DIR="$(mktemp -d "${RUN_DIR}/${ANIMATION}-XXXXXXXX")"
 CHROMIUM_ERROR_LOG="${RUN_DIR}/chromium-errors.log"
+
+if supports_interactive; then
+  HTML_URL="${HTML_URL}&interactive=1"
+fi
+
+if needs_audio_feed && [[ -x "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" ]]; then
+  AUDIO_STATE_FILE="${RUN_DIR}/audio-state-screensaver.js"
+  HTML_URL="${HTML_URL}&audioState=${AUDIO_STATE_FILE}"
+  if ! pgrep -f "[a]scii-screensaver-audio-feed .*audio-state-screensaver\.js" >/dev/null 2>&1; then
+    "${PLUGIN_ROOT}/bin/ascii-screensaver-audio-feed" "$AUDIO_STATE_FILE" 2>/dev/null &
+    AUDIO_FEED_PID=$!
+  fi
+fi
 
 # Use --app=URL (app mode) so window.close() works for dismiss logic.
 # --start-fullscreen makes the app window open fullscreen (required for screensaver).

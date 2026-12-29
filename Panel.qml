@@ -7,6 +7,7 @@ import qs.Commons
 import qs.Commons as Commons
 import qs.Ui
 import "ConfigPaths.js" as ConfigPaths
+import "ConfigMigration.js" as ConfigMigration
 import "ParamMeta.js" as ParamMeta
 
 Item {
@@ -24,8 +25,14 @@ Item {
   property var userSchema: ({})
   property var persistedConfig: ({ enabled: true, mode: "random", selectedAnimation: "terrarium", animations: [] })
   property bool configLoaded: false
+  property bool userConfigExists: false
+  property bool legacyBannerDismissed: false
   // Config text waiting for its directory to be created (first save only).
   property string _pendingConfigText: ""
+
+  readonly property var missingLegacyIds: root.userConfigExists
+    ? ConfigMigration.findMissingEnabledLegacy(root.persistedConfig, Object.keys(root.schema), root.userInstalledIds)
+    : []
 
   // "" is the welcome pane, "general" the shared settings, anything else
   // is an animation name.
@@ -46,9 +53,53 @@ Item {
     return all
   }
 
-  function schemaFor(name) {
-    return root.schema[name] || root.userSchema[name] || ({ title: name, params: ({}) })
+  readonly property var sidebarAnimationNames: {
+    var names = root.animationNames
+    var titles = ({})
+    for (var i = 0; i < names.length; i++) {
+      var id = names[i]
+      var s = root.userSchema[id] || root.schema[id]
+      titles[id] = (s && s.title) ? s.title : ParamMeta.formatLabel(id)
+    }
+    return ConfigMigration.sortAnimationsForSidebar(
+      names,
+      root.persistedConfig,
+      root.userConfigExists,
+      titles
+    )
   }
+
+  // Prefer user/Marketplace schema over bundled built-in schema so a newer
+  // Marketplace download can override an older bundled animation's params/copy.
+  function schemaFor(name) {
+    return root.userSchema[name] || root.schema[name] || ({ title: name, params: ({}) })
+  }
+
+  readonly property var builtinVersions: {
+    var out = ({})
+    var keys = Object.keys(root.schema)
+    for (var i = 0; i < keys.length; i++) {
+      var k = keys[i]
+      out[k] = (root.schema[k] && root.schema[k].version) || "1.0.0"
+    }
+    return out
+  }
+
+  readonly property var installedVersions: {
+    var out = ({})
+    var names = root.animationNames
+    for (var i = 0; i < names.length; i++) {
+      var id = names[i]
+      if (root.userSchema[id] !== undefined) {
+        out[id] = root.userSchema[id]._manifestVersion || "1.0.0"
+      } else if (root.schema[id] !== undefined) {
+        out[id] = root.schema[id].version || "1.0.0"
+      }
+    }
+    return out
+  }
+
+  readonly property var userInstalledIds: Object.keys(root.userSchema)
   readonly property bool randomMode: root.persistedConfig.mode !== "single"
 
   // A payload of {"select": "bonsai"} opens straight to that animation,
@@ -119,11 +170,7 @@ Item {
   // config — creating entries during binding evaluation causes both stale
   // renders and binding loops.
   function entryFor(name) {
-    var list = root.persistedConfig.animations || []
-    for (var i = 0; i < list.length; i++) {
-      if (list[i] && list[i].name === name) return list[i]
-    }
-    return { name: name, enabled: true, weight: 2, params: ({}) }
+    return ConfigMigration.resolveEntry(root.persistedConfig, name, root.userConfigExists)
   }
 
   // Mutating counterpart, only ever called from an edit handler.
@@ -132,7 +179,8 @@ Item {
     for (var i = 0; i < list.length; i++) {
       if (list[i] && list[i].name === name) return list[i]
     }
-    var created = { name: name, enabled: true, weight: 2, params: ({}) }
+    var defaults = ConfigMigration.resolveEntry(root.persistedConfig, name, root.userConfigExists)
+    var created = { name: name, enabled: defaults.enabled, weight: defaults.weight, params: ({}) }
     list.push(created)
     root.persistedConfig.animations = list
     return created
@@ -144,7 +192,7 @@ Item {
   }
 
   function setAnimationWeight(name, weight) {
-    ensureEntry(name).weight = weight
+    ensureEntry(name).weight = ConfigMigration.clampWeight(weight)
     commit()
   }
 
@@ -164,10 +212,17 @@ Item {
     root.persistedConfig.animations = filtered
     if (root.selection === name) root.selection = ""
 
+    // If this id is also a bundled built-in, always hide it in removedBuiltins
+    // so uninstalling a Marketplace-overridden built-in actually uninstalls it
+    // instead of silently reverting to the older bundled copy.
+    if (root.schema[name] !== undefined && root.removedBuiltins.indexOf(name) === -1) {
+      root.persistedConfig.removedBuiltins = root.removedBuiltins.concat([name])
+    }
+
     if (root.userSchema[name] !== undefined) {
-      // A real marketplace install: drop the schema entry and delete the
-      // files it downloaded. Guard against a hostile/garbled name ever
-      // turning into a path that escapes the animations directory.
+      // A real marketplace install (or override): drop the schema entry and
+      // delete the files it downloaded. Guard against a hostile/garbled name
+      // ever turning into a path that escapes the animations directory.
       var newUserSchema = Object.assign({}, root.userSchema)
       delete newUserSchema[name]
       root.userSchema = newUserSchema
@@ -180,12 +235,6 @@ Item {
         uninstallFilesProcess.command = ["rm", "-rf", ConfigPaths.userAnimationsDir() + "/" + name]
         uninstallFilesProcess.running = true
         return
-      }
-    } else if (root.schema[name] !== undefined) {
-      // A built-in: nothing on disk to remove, so just hide it from the
-      // panel. Installing the same id again from the Marketplace un-hides it.
-      if (root.removedBuiltins.indexOf(name) === -1) {
-        root.persistedConfig.removedBuiltins = root.removedBuiltins.concat([name])
       }
     }
     root.commit()
@@ -216,8 +265,15 @@ Item {
     var count = paramCount(name)
     var settings = count + (count === 1 ? " setting" : " settings")
     if (entry.enabled === false) return "Off · " + settings
+    if (name === "spectrum") {
+      if ((root.persistedConfig.spectrumAudioMode || "rotation") === "always") {
+        return "Always on audio · " + settings
+      }
+      if (root.randomMode && Number(entry.weight) === 0) return "Never picked · " + settings
+      if (root.randomMode) return "Audio · " + settings
+      return "Audio only · " + settings
+    }
     if (root.randomMode && Number(entry.weight) === 0) return "Never picked · " + settings
-    if (root.randomMode) return "Weight " + Number(entry.weight || 0) + " · " + settings
     return settings
   }
 
@@ -249,19 +305,27 @@ Item {
     path: ConfigPaths.userConfigPath()
     watchChanges: true
     printErrors: false
-    onLoaded: root.parsePersistedConfig(text())
-    onLoadFailed: function(error) { bundledConfigFile.reload() }
+    onLoaded: {
+      root.userConfigExists = true
+      root.parsePersistedConfig(text())
+    }
+    onLoadFailed: function(error) {
+      root.userConfigExists = false
+      bundledConfigFile.reload()
+    }
     onFileChanged: reload()
   }
 
   FileView {
     id: bundledConfigFile
     path: ConfigPaths.bundledConfigPath(root.pluginDir)
-    watchChanges: true
+    watchChanges: false
     printErrors: false
-    onLoaded: root.parsePersistedConfig(text())
+    onLoaded: {
+      if (root.userConfigExists) return
+      root.parsePersistedConfig(text())
+    }
     onLoadFailed: function(error) { root.configLoaded = true }
-    onFileChanged: reload()
   }
 
   UserAnimationLoader {
@@ -339,6 +403,7 @@ Item {
 
         Text {
           text: "ASCII SCREENSAVER"
+          textFormat: Text.PlainText
           color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.heading
@@ -356,6 +421,7 @@ Item {
         Text {
           // Same Nerd Font glyph (nf-md-monitor) as the bar widget icon.
           text: "󱄄"
+          textFormat: Text.PlainText
           color: Commons.Color.foreground
           font.family: Style.font.family
           font.pixelSize: Style.font.icon
@@ -371,6 +437,7 @@ Item {
 
         Text {
           text: "A living, growing screensaver for Omarchy"
+          textFormat: Text.PlainText
           color: Commons.Color.muted
           font.family: Style.font.family
           font.pixelSize: Style.font.caption
@@ -395,7 +462,7 @@ Item {
         Item {
           Layout.fillHeight: true
           Layout.fillWidth: window.narrow
-          Layout.preferredWidth: window.narrow ? -1 : Style.space(248)
+          Layout.preferredWidth: window.narrow ? -1 : Style.space(276)
           visible: !window.narrow || root.selection === ""
 
           ScrollView {
@@ -455,7 +522,7 @@ Item {
               }
 
               Repeater {
-                model: root.animationNames
+                model: root.sidebarAnimationNames
 
                 delegate: SidebarRow {
                   required property string modelData
@@ -468,6 +535,13 @@ Item {
                   subtitle: root.sidebarSubtitle(modelData)
                   selected: root.selection === modelData
                   dimmed: root.entryFor(modelData).enabled === false
+                  showWeightControl: root.randomMode
+                    && !(modelData === "spectrum" && (root.persistedConfig.spectrumAudioMode || "rotation") === "always")
+                  weight: {
+                    var e = root.entryFor(modelData)
+                    return e && e.weight !== undefined ? ConfigMigration.clampWeight(e.weight) : 5
+                  }
+                  onWeightEdited: function(w) { root.setAnimationWeight(modelData, w) }
                   onClicked: root.selection = modelData
                 }
               }
@@ -517,6 +591,7 @@ Item {
               Text {
                 anchors.centerIn: parent
                 text: "Starting preview…"
+                textFormat: Text.PlainText
                 color: Commons.Color.muted
                 font.family: Style.font.family
                 font.pixelSize: Style.font.caption
@@ -556,6 +631,13 @@ Item {
                   enabledCount: root.enabledCount()
                   marketplaceCount: root.marketplaceInstalledCount
                   mode: root.persistedConfig.mode || "random"
+                  missingLegacyIds: root.legacyBannerDismissed ? [] : root.missingLegacyIds
+                  onRestoreLegacyRequested: {
+                    var ids = root.missingLegacyIds.slice()
+                    root.selection = "marketplace"
+                    marketplaceTab.restoreAnimations(ids)
+                  }
+                  onDismissLegacyBanner: root.legacyBannerDismissed = true
                 }
 
                 GeneralDetail {
@@ -570,6 +652,10 @@ Item {
                   animationOptions: root.animationNames
                   barIconEnabled: root.persistedConfig.showBarIcon !== false
                   mediaStayAwake: root.persistedConfig.mediaStayAwake || "video"
+                  spectrumAudioMode: root.persistedConfig.spectrumAudioMode || "rotation"
+                  nowPlayingEnabled: root.persistedConfig.nowPlayingEnabled !== false
+                  nowPlayingCorner: root.persistedConfig.nowPlayingCorner || "bottom-left"
+                  nowPlayingVisibility: root.persistedConfig.nowPlayingVisibility || "dim"
                   screensaverDelaySeconds: root.persistedConfig.screensaverDelaySeconds !== undefined
                     ? root.persistedConfig.screensaverDelaySeconds : 150
                   lockDelaySeconds: root.persistedConfig.lockDelaySeconds !== undefined
@@ -603,6 +689,22 @@ Item {
                     root.persistedConfig.mediaStayAwake = value
                     root.commit()
                   }
+                  onSpectrumAudioModeSelected: function (value) {
+                    root.persistedConfig.spectrumAudioMode = value
+                    root.commit()
+                  }
+                  onNowPlayingToggled: function (value) {
+                    root.persistedConfig.nowPlayingEnabled = value
+                    root.commit()
+                  }
+                  onNowPlayingCornerSelected: function (value) {
+                    root.persistedConfig.nowPlayingCorner = value
+                    root.commit()
+                  }
+                  onNowPlayingVisibilitySelected: function (value) {
+                    root.persistedConfig.nowPlayingVisibility = value
+                    root.commit()
+                  }
                   onPreviewRequested: Quickshell.execDetached(["bash", root.pluginDir + "/bin/ascii-screensaver-launch", "force"])
                 }
 
@@ -619,33 +721,57 @@ Item {
                   animationSchema: root.schemaFor(root.selection) || ({ title: root.selection, params: ({}) })
                   entry: root.entryFor(root.selection)
                   randomMode: root.randomMode
+                  spectrumAudioMode: root.persistedConfig.spectrumAudioMode || "rotation"
 
                   onEnabledToggled: function (value) { root.setAnimationEnabled(root.selection, value) }
                   onWeightChanged: function (weight) { root.setAnimationWeight(root.selection, weight) }
                   onParamEdited: function (paramName, value) { root.setParamValue(root.selection, paramName, value) }
+                  onSpectrumAudioModeSelected: function (value) {
+                    root.persistedConfig.spectrumAudioMode = value
+                    root.commit()
+                  }
                   onPreviewRequested: Quickshell.execDetached(
                     ["bash", root.pluginDir + "/bin/ascii-screensaver-launch", "force", root.selection])
                 }
 
                 MarketplaceTab {
+                  id: marketplaceTab
                   Layout.fillWidth: true
                   Layout.fillHeight: true
                   visible: root.selection === "marketplace"
                   installedIds: root.animationNames
                   builtinIds: Object.keys(root.schema)
+                  builtinVersions: root.builtinVersions
+                  installedVersions: root.installedVersions
+                  userInstalledIds: root.userInstalledIds
                   userAnimationsDir: ConfigPaths.userAnimationsDir()
 
                   onAnimationInstalled: function(animId, schemaEntry) {
-                    // schemaEntry is null when animId is a built-in being
-                    // un-hidden rather than a real marketplace download.
+                    // schemaEntry is null when animId is a built-in whose
+                    // bundled copy is already up to date, so we just un-hide it.
                     if (schemaEntry === null) {
                       root.reinstallBuiltin(animId)
                       return
                     }
+                    if (root.removedBuiltins.indexOf(animId) !== -1) {
+                      root.persistedConfig.removedBuiltins = root.removedBuiltins.filter(function(n) { return n !== animId })
+                    }
                     var updated = Object.assign({}, root.userSchema)
                     updated[animId] = schemaEntry
                     root.userSchema = updated
-                    root.ensureEntry(animId)
+                    var existingList = root.persistedConfig.animations || []
+                    var hadEntry = false
+                    for (var ei = 0; ei < existingList.length; ei++) {
+                      if (existingList[ei] && existingList[ei].name === animId) {
+                        hadEntry = true
+                        break
+                      }
+                    }
+                    var installedEntry = root.ensureEntry(animId)
+                    if (!hadEntry) {
+                      installedEntry.enabled = true
+                      installedEntry.weight = 5
+                    }
                     root.commit()
                   }
                   onAnimationUninstalled: function(animId) {

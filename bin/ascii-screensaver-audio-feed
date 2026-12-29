@@ -1,0 +1,316 @@
+#!/usr/bin/env python3
+"""Live system-audio stereo + FFT feed for audio-reactive ASCII screensavers.
+
+Captures stereo 16-bit 44.1 kHz PCM from PipeWire's default sink monitor via
+stock `parec` (`@DEFAULT_MONITOR@` output monitor only — never microphone),
+computes 32 log-spaced frequency bands (mono sum) using a pure-stdlib radix-2
+FFT plus true stereo RMS and peak levels (`levelL`, `levelR`, `peakL`, `peakR`),
+and atomically updates a small JSONP file (`window.__audioUpdate({...});`) at
+~30 fps.
+
+Zero third-party packages required; runs only while an allowlisted
+audio-reactive animation is active or being previewed.
+"""
+
+import cmath
+import json
+import math
+import os
+import shutil
+import signal
+import struct
+import subprocess
+import sys
+import tempfile
+import time
+
+SAMPLE_RATE = 44100
+FFT_SIZE = 1024
+HOP_SAMPLES = 1470  # ~30 fps at 44.1 kHz
+NUM_BANDS = 32
+NOISE_FLOOR_RMS = 0.0008
+ACTIVE_HOLD_SEC = 1.2
+
+
+def build_hann_window(n: int) -> list[float]:
+    return [0.5 * (1.0 - math.cos(2.0 * math.pi * i / (n - 1))) for i in range(n)]
+
+
+def build_band_bins(n_fft: int, sample_rate: int, num_bands: int) -> list[tuple[int, int]]:
+    f_min = 40.0
+    f_max = min(14000.0, sample_rate * 0.45)
+    bin_hz = sample_rate / float(n_fft)
+    max_bin = n_fft // 2 - 1
+    edges = [
+        f_min * ((f_max / f_min) ** (i / float(num_bands)))
+        for i in range(num_bands + 1)
+    ]
+    bands: list[tuple[int, int]] = []
+    for i in range(num_bands):
+        lo = max(1, int(math.floor(edges[i] / bin_hz)))
+        hi = max(lo + 1, int(math.ceil(edges[i + 1] / bin_hz)))
+        hi = min(hi, max_bin + 1)
+        bands.append((lo, hi))
+    return bands
+
+
+def fft_magnitudes(samples: list[float], window: list[float]) -> list[float]:
+    n = len(samples)
+    # Bit-reversal permutation
+    a = [complex(samples[i] * window[i], 0.0) for i in range(n)]
+    j = 0
+    for i in range(1, n):
+        bit = n >> 1
+        while j & bit:
+            j ^= bit
+            bit >>= 1
+        j ^= bit
+        if i < j:
+            a[i], a[j] = a[j], a[i]
+
+    length = 2
+    while length <= n:
+        half = length >> 1
+        angle = -2.0 * math.pi / length
+        wlen = complex(math.cos(angle), math.sin(angle))
+        for i in range(0, n, length):
+            w = 1.0 + 0.0j
+            for k in range(half):
+                u = a[i + k]
+                v = a[i + k + half] * w
+                a[i + k] = u + v
+                a[i + k + half] = u - v
+                w *= wlen
+        length <<= 1
+
+    inv_n = 2.0 / n
+    return [abs(a[i]) * inv_n for i in range(n // 2)]
+
+
+def write_jsonp(out_path: str, payload: dict) -> None:
+    if os.path.islink(out_path):
+        return
+    out_dir = os.path.dirname(os.path.abspath(out_path))
+    body = f"window.__audioUpdate({json.dumps(payload, separators=(',', ':'))});\n"
+    tmp_path = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            mode="w",
+            dir=out_dir,
+            prefix=".audio-state.",
+            suffix=".tmp",
+            delete=False,
+            encoding="utf-8",
+        ) as f:
+            tmp_path = f.name
+            f.write(body)
+        os.replace(tmp_path, out_path)
+    except OSError:
+        if tmp_path:
+            try:
+                os.unlink(tmp_path)
+            except OSError:
+                pass
+
+
+def build_capture_argv() -> list[str] | None:
+    # Only capture the default audio output monitor — never fall back to an
+    # untargeted recorder that could open the user's microphone.
+    if shutil.which("parec"):
+        return [
+            "parec",
+            "--format=s16le",
+            f"--rate={SAMPLE_RATE}",
+            "--channels=2",
+            "--latency-msec=30",
+            "-d",
+            "@DEFAULT_MONITOR@",
+        ]
+    return None
+
+
+def main() -> int:
+    xdg_runtime = os.environ.get("XDG_RUNTIME_DIR", f"/run/user/{os.getuid()}")
+    run_dir = os.path.join(xdg_runtime, "ascii-screensaver")
+    out_path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(run_dir, "audio-state.js")
+    out_abs = os.path.abspath(out_path)
+    if os.path.islink(out_abs):
+        return 1
+    out_dir = os.path.dirname(out_abs)
+    os.makedirs(out_dir, mode=0o700, exist_ok=True)
+    try:
+        st = os.lstat(out_dir)
+        xdg_abs = os.path.abspath(xdg_runtime)
+        if st.st_uid == os.getuid() and (out_dir == xdg_abs or out_dir.startswith(xdg_abs + os.sep)):
+            os.chmod(out_dir, 0o700)
+    except OSError:
+        pass
+
+    argv = build_capture_argv()
+    if argv is None:
+        write_jsonp(
+            out_path,
+            {
+                "active": False,
+                "ts": int(time.time() * 1000),
+                "level": 0.0,
+                "levelL": 0.0,
+                "levelR": 0.0,
+                "peakL": 0.0,
+                "peakR": 0.0,
+                "bands": [0.0] * NUM_BANDS,
+            },
+        )
+        return 1
+
+    running = True
+    proc: subprocess.Popen | None = None
+
+    def handle_signal(_signum, _frame):
+        nonlocal running
+        running = False
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+
+    signal.signal(signal.SIGTERM, handle_signal)
+    signal.signal(signal.SIGINT, handle_signal)
+    signal.signal(signal.SIGHUP, handle_signal)
+
+    window = build_hann_window(FFT_SIZE)
+    band_bins = build_band_bins(FFT_SIZE, SAMPLE_RATE, NUM_BANDS)
+    ring = [0.0] * FFT_SIZE
+    smoothed = [0.0] * NUM_BANDS
+    level_l = 0.0
+    level_r = 0.0
+    peak_l = 0.0
+    peak_r = 0.0
+    agc_peak = 0.08
+    last_active_ts = 0.0
+    chunk_bytes = HOP_SAMPLES * 4  # stereo (2 channels * 2 bytes)
+    unpack_fmt = f"<{HOP_SAMPLES * 2}h"
+
+    write_jsonp(
+        out_path,
+        {
+            "active": False,
+            "ts": int(time.time() * 1000),
+            "level": 0.0,
+            "levelL": 0.0,
+            "levelR": 0.0,
+            "peakL": 0.0,
+            "peakR": 0.0,
+            "bands": [0.0] * NUM_BANDS,
+        },
+    )
+
+    try:
+        proc = subprocess.Popen(
+            argv,
+            stdout=subprocess.PIPE,
+            stderr=subprocess.DEVNULL,
+            bufsize=chunk_bytes,
+        )
+        assert proc.stdout is not None
+        while running:
+            raw = proc.stdout.read(chunk_bytes)
+            if not raw or len(raw) < chunk_bytes:
+                break
+            ints = struct.unpack(unpack_fmt, raw)
+            # Keep the most recent FFT_SIZE interleaved stereo frames
+            tail = ints[-(FFT_SIZE * 2):]
+            scale = 1.0 / 32768.0
+            sum_sq = 0.0
+            sum_sq_l = 0.0
+            sum_sq_r = 0.0
+            raw_peak_l = 0.0
+            raw_peak_r = 0.0
+            for idx in range(FFT_SIZE):
+                lv = tail[idx * 2] * scale
+                rv = tail[idx * 2 + 1] * scale
+                mv = 0.5 * (lv + rv)
+                ring[idx] = mv
+                sum_sq += mv * mv
+                sum_sq_l += lv * lv
+                sum_sq_r += rv * rv
+                al = abs(lv)
+                ar = abs(rv)
+                if al > raw_peak_l:
+                    raw_peak_l = al
+                if ar > raw_peak_r:
+                    raw_peak_r = ar
+            rms = math.sqrt(sum_sq / FFT_SIZE)
+            rms_l = math.sqrt(sum_sq_l / FFT_SIZE)
+            rms_r = math.sqrt(sum_sq_r / FFT_SIZE)
+            now = time.monotonic()
+            if max(rms, rms_l, rms_r) > NOISE_FLOOR_RMS:
+                last_active_ts = now
+            active = (now - last_active_ts) <= ACTIVE_HOLD_SEC
+
+            if active:
+                mags = fft_magnitudes(ring, window)
+                raw_bands = []
+                frame_max = 0.0
+                for b_idx, (lo, hi) in enumerate(band_bins):
+                    # Mild high-frequency tilt so treble stays visually lively
+                    tilt = 1.0 + 0.08 * b_idx
+                    val = max(mags[lo:hi]) * tilt if hi > lo else 0.0
+                    raw_bands.append(val)
+                    if val > frame_max:
+                        frame_max = val
+                agc_peak = max(0.03, agc_peak * 0.992, frame_max * 0.95)
+                for i in range(NUM_BANDS):
+                    norm = min(1.0, (raw_bands[i] / agc_peak) ** 0.72)
+                    if norm > smoothed[i]:
+                        smoothed[i] = smoothed[i] * 0.35 + norm * 0.65
+                    else:
+                        smoothed[i] = smoothed[i] * 0.72 + norm * 0.28
+                level = min(1.0, rms * 6.0)
+                target_l = min(1.0, rms_l * 6.0)
+                target_r = min(1.0, rms_r * 6.0)
+                if target_l > level_l:
+                    level_l = level_l * 0.35 + target_l * 0.65
+                else:
+                    level_l = level_l * 0.72 + target_l * 0.28
+                if target_r > level_r:
+                    level_r = level_r * 0.35 + target_r * 0.65
+                else:
+                    level_r = level_r * 0.72 + target_r * 0.28
+                inst_pk_l = min(1.0, raw_peak_l * 1.4)
+                inst_pk_r = min(1.0, raw_peak_r * 1.4)
+                peak_l = max(inst_pk_l, peak_l * 0.84)
+                peak_r = max(inst_pk_r, peak_r * 0.84)
+            else:
+                for i in range(NUM_BANDS):
+                    smoothed[i] *= 0.8
+                level = 0.0
+                level_l *= 0.75
+                level_r *= 0.75
+                peak_l *= 0.75
+                peak_r *= 0.75
+
+            write_jsonp(
+                out_path,
+                {
+                    "active": active,
+                    "ts": int(time.time() * 1000),
+                    "level": round(level, 4),
+                    "levelL": round(level_l, 4),
+                    "levelR": round(level_r, 4),
+                    "peakL": round(peak_l, 4),
+                    "peakR": round(peak_r, 4),
+                    "bands": [round(v, 4) for v in smoothed],
+                },
+            )
+    finally:
+        if proc is not None and proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=2)
+            except subprocess.TimeoutExpired:
+                proc.kill()
+
+    return 0
+
+
+if __name__ == "__main__":
+    sys.exit(main())

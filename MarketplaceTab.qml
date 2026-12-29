@@ -19,11 +19,14 @@ ColumnLayout {
 
   // Set by Panel.qml — the full list of animation IDs currently in the config
   property var installedIds: []
-  // Set by Panel.qml — animation IDs bundled with the plugin. The seed
-  // marketplace catalog mirrors these 1:1, so "installing" one of them has
-  // nothing to download — it just un-hides the bundled copy (see
-  // Panel.qml's reinstallBuiltin).
+  // Set by Panel.qml — animation IDs bundled with the plugin and their
+  // bundled versions. Installing a built-in only un-hides the bundled copy
+  // when the Marketplace version isn't newer; otherwise it downloads the newer
+  // version into userAnimationsDir to shadow the bundled built-in.
   property var builtinIds: []
+  property var builtinVersions: ({})
+  property var installedVersions: ({})
+  property var userInstalledIds: []
   // Set by Panel.qml — user animations dir path
   property string userAnimationsDir: ""
 
@@ -81,6 +84,12 @@ ColumnLayout {
 
   function isInstalled(animId) {
     return root.installedIds.indexOf(animId) !== -1
+  }
+
+  function hasUpdate(entry) {
+    if (!entry || !entry.id || !isInstalled(entry.id)) return false
+    var localVer = root.installedVersions[entry.id] || "1.0.0"
+    return MarketplaceValidation.isNewerVersion(entry.version || "1.0.0", localVer)
   }
 
   property bool _destroying: false
@@ -273,9 +282,45 @@ ColumnLayout {
       root._validatedFiles = filesById
       root.rejectedEntries = checked.rejected
       root.fetchStatus = "ready"
+      root._enqueuePendingRestores()
     } catch(e) {
       root.fetchStatus = "error"
       root.fetchError = "Failed to parse marketplace index: " + e
+    }
+  }
+
+  property var _pendingRestoreIds: []
+
+  function restoreAnimations(ids) {
+    if (!ids || ids.length === 0) return
+    var pending = []
+    for (var i = 0; i < ids.length; i++) {
+      var id = String(ids[i] || "")
+      if (id !== "" && pending.indexOf(id) === -1) pending.push(id)
+    }
+    if (pending.length === 0) return
+    root._pendingRestoreIds = pending
+    if (root.fetchStatus === "ready") {
+      root._enqueuePendingRestores()
+    } else if (root.fetchStatus !== "loading") {
+      root._fetched = true
+      root.fetch()
+    }
+  }
+
+  function _enqueuePendingRestores() {
+    if (root._pendingRestoreIds.length === 0) return
+    var wanted = root._pendingRestoreIds.slice()
+    root._pendingRestoreIds = []
+    for (var i = 0; i < wanted.length; i++) {
+      var id = wanted[i]
+      for (var j = 0; j < root.marketplaceEntries.length; j++) {
+        var entry = root.marketplaceEntries[j]
+        if (entry && entry.id === id) {
+          root.installAnimation(entry)
+          break
+        }
+      }
     }
   }
 
@@ -295,6 +340,7 @@ ColumnLayout {
   // shared swallow counters. That binds cancellation strictly to each
   // invocation and handles launch failures explicitly via `onRunningChanged`.
   property var _installJobs: []
+  property int _installJobSeq: 0
   property bool _installBusy: false
   property var _cancel: InstallCancellation.create()
   property var _activeProcesses: ({})
@@ -313,7 +359,17 @@ ColumnLayout {
   property string installError: ""
 
   function installAnimation(entry) {
-    if (root.builtinIds.indexOf(entry.id) !== -1) {
+    if (!entry || !entry.id) return
+    var isUserInst = root.userInstalledIds.indexOf(entry.id) !== -1
+    var builtinMap = root.builtinVersions
+    if (!builtinMap || Object.keys(builtinMap).length === 0) {
+      builtinMap = ({})
+      for (var bi = 0; bi < root.builtinIds.length; bi++) {
+        builtinMap[root.builtinIds[bi]] = "1.0.0"
+      }
+    }
+    if (!MarketplaceValidation.shouldDownloadFromMarketplace(
+          entry.id, entry.version || "1.0.0", builtinMap, isUserInst)) {
       root.animationInstalled(entry.id, null)
       return
     }
@@ -332,13 +388,26 @@ ColumnLayout {
       return
     }
 
+    var stagingDir = root.userAnimationsDir + "/.staging-" + checked.id + "-" + (++root._installJobSeq)
+    var stagedFiles = []
+    for (var fi = 0; fi < checked.files.length; fi++) {
+      var f = checked.files[fi]
+      stagedFiles.push({
+        url: f.url,
+        filename: f.filename,
+        dest: f.dest,
+        stagingDest: stagingDir + "/" + f.filename
+      })
+    }
+
     root.failedIds = root.failedIds.filter(function(id) { return id !== entry.id })
     root.installingIds = root.installingIds.concat([entry.id])
     root._installJobs.push({
       entry: entry,
       id: checked.id,
-      files: checked.files,
+      files: stagedFiles,
       destDir: root.userAnimationsDir + "/" + checked.id,
+      stagingDir: stagingDir,
       fileIndex: 0,
       finished: false
     })
@@ -504,7 +573,7 @@ ColumnLayout {
     if (!job || job.finished) return
     if (outcome.kind === "prepareDir") {
       if (code !== 0) {
-        _onInstallFailed(job, "could not clear the animation directory")
+        _onInstallFailed(job, "could not prepare staging directory")
         return
       }
       _downloadNextFile(job)
@@ -518,6 +587,15 @@ ColumnLayout {
         return
       }
       if (onSuccess) onSuccess()
+      return
+    }
+    if (outcome.kind === "commitDir") {
+      if (code !== 0) {
+        _onInstallFailed(job, "could not replace animation directory")
+        return
+      }
+      _onInstallComplete(job)
+      _finishJob(job)
     }
   }
 
@@ -541,29 +619,54 @@ ColumnLayout {
       return
     }
     if (outcome.action === "launchFailed" && outcome.job) {
-      var bin = outcome.kind === "prepareDir" ? "rm" : "curl"
+      var bin = outcome.kind === "prepareDir" ? "rm" : (outcome.kind === "commitDir" ? "python3" : "curl")
       _onInstallFailed(outcome.job, "could not start " + bin + " process")
     }
   }
 
-  // Clear the entry's directory before writing into it, so a symlink left
-  // behind by an earlier install can't redirect curl's -o target; curl's
-  // --create-dirs then recreates it as a real directory. The id is already
-  // known to be a single safe path segment and the destination is known to be
-  // inside the animations dir, so this rm is bounded to one entry. Argv form,
-  // never a shell string — no part of this is parsed by a shell.
+  // Download into a separate staging directory so an existing installed
+  // animation stays intact if a download fails, times out, or is cancelled.
+  // Once every file completes, _commitJobDir atomically swaps staging into
+  // destDir and restores the backup if moving fails. Argv/positional args
+  // only — never string-interpolated into shell code.
   function _prepareJobDir(job) {
-    _spawnInstallProcess("prepareDir", job, ["rm", "-rf", "--", job.destDir], "", null)
+    _spawnInstallProcess("prepareDir", job, ["rm", "-rf", "--", job.stagingDir], "", null)
+  }
+
+  function _commitJobDir(job) {
+    // True atomic replacement via Linux renameat2(RENAME_EXCHANGE) in stdlib
+    // Python so destDir never disappears even if the process is interrupted or
+    // cancelled mid-commit. Falls back to signal-masked mv if dest doesn't
+    // exist yet (single atomic rename).
+    var pyScript =
+      "import ctypes, os, shutil, sys\n"
+      + "dest, stage = sys.argv[1], sys.argv[2]\n"
+      + "if not os.path.isdir(stage):\n"
+      + "    sys.exit(1)\n"
+      + "if not (os.path.exists(dest) or os.path.islink(dest)):\n"
+      + "    os.rename(stage, dest)\n"
+      + "    sys.exit(0)\n"
+      + "libc = ctypes.CDLL('libc.so.6', use_errno=True)\n"
+      + "libc.renameat2.argtypes = [ctypes.c_int, ctypes.c_char_p, ctypes.c_int, ctypes.c_char_p, ctypes.c_uint]\n"
+      + "libc.renameat2.restype = ctypes.c_int\n"
+      + "AT_FDCWD, RENAME_EXCHANGE = -100, 2\n"
+      + "rc = libc.renameat2(AT_FDCWD, os.fsencode(stage), AT_FDCWD, os.fsencode(dest), RENAME_EXCHANGE)\n"
+      + "if rc != 0:\n"
+      + "    sys.exit(ctypes.get_errno() or 1)\n"
+      + "if os.path.islink(stage) or os.path.isfile(stage):\n"
+      + "    os.unlink(stage)\n"
+      + "else:\n"
+      + "    shutil.rmtree(stage, ignore_errors=True)\n"
+    _spawnInstallProcess("commitDir", job, ["python3", "-c", pyScript, job.destDir, job.stagingDir], "", null)
   }
 
   function _downloadNextFile(job) {
     if (job.fileIndex >= job.files.length) {
-      _onInstallComplete(job)
-      _finishJob(job)
+      _commitJobDir(job)
       return
     }
     var file = job.files[job.fileIndex]
-    _downloadFile(file.url, file.dest, function() {
+    _downloadFile(file.url, file.stagingDest, function() {
       job.fileIndex++
       _downloadNextFile(job)
     }, job)
@@ -601,6 +704,9 @@ ColumnLayout {
 
   function _onInstallFailed(job, reason) {
     if (job.finished) return
+    if (job.stagingDir) {
+      Quickshell.execDetached(["rm", "-rf", "--", job.stagingDir])
+    }
     root.installError = "Install of \"" + job.id + "\" failed: " + reason + "."
     if (root.failedIds.indexOf(job.id) === -1) {
       root.failedIds = root.failedIds.concat([job.id])
@@ -630,6 +736,17 @@ ColumnLayout {
       if (p && p.running) p.running = false
     }
     root._activeProcesses = ({})
+    // Clean up any in-flight staging directories once stopped children exit.
+    var stagingDirs = []
+    for (var j = 0; j < root._installJobs.length; j++) {
+      var jb = root._installJobs[j]
+      if (jb && jb.stagingDir && stagingDirs.indexOf(jb.stagingDir) === -1) {
+        stagingDirs.push(jb.stagingDir)
+      }
+    }
+    if (stagingDirs.length > 0) {
+      Quickshell.execDetached(["sh", "-c", "sleep 1; rm -rf -- \"$@\"", "sh"].concat(stagingDirs))
+    }
   }
 
   // Looks up the already-validated local filename for the entry's declared
@@ -755,6 +872,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.fetchStatus === "error"
     text: root.fetchError
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.body
@@ -766,6 +884,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.installError !== ""
     text: root.installError
+    textFormat: Text.PlainText
     color: Commons.Color.urgent
     font.family: Style.font.family
     font.pixelSize: Style.font.body
@@ -781,6 +900,7 @@ ColumnLayout {
     text: root.rejectedEntries.length + (root.rejectedEntries.length === 1
       ? " catalog entry was hidden because it failed validation."
       : " catalog entries were hidden because they failed validation.")
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption
@@ -800,6 +920,7 @@ ColumnLayout {
         required property var modelData
         entry: modelData
         installed: root.isInstalled(modelData.id)
+        updateAvailable: root.hasUpdate(modelData)
         installing: root.installingIds.indexOf(modelData.id) !== -1
         failed: root.failedIds.indexOf(modelData.id) !== -1
         onInstallClicked: root.installAnimation(modelData)

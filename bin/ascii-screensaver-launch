@@ -21,11 +21,11 @@ set -uo pipefail
 FORCE="${1:-}"
 # Exit early if screensaver is already running (unless forced)
 if [[ "$FORCE" != "force" ]]; then
-  pgrep -f "animations/.*/index.html" > /dev/null 2>&1 && exit 0
+  pgrep -f "[s]ystem/viewer\.html" > /dev/null 2>&1 && exit 0
   pgrep -x "ascii-screensaver-cmd" > /dev/null 2>&1 && exit 0
 fi
 
-if [[ -f ~/.local/state/omarchy/toggles/screensaver-off ]] && [[ "$FORCE" != "force" ]]; then
+if [[ -f ~/.local/state/omarchy/toggles/screensaver-off ]] && [[ "$FORCE" != "force" && "$FORCE" != "all" ]]; then
   exit 1
 fi
 
@@ -41,7 +41,40 @@ REQUESTED_ANIMATION="${2:-}"
 
 USER_ANIMATIONS_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/omarchy/ascii-screensaver/animations"
 
+is_audio_playing() {
+  # Check MPRIS playback state via our service first (fast, covers music apps
+  # and browser music tabs), then fall back to PipeWire uncorked sink-inputs
+  # so non-MPRIS audio streams also trigger Spectrum.
+  if command -v omarchy-shell &>/dev/null && command -v jq &>/dev/null; then
+    local mpris_playing
+    mpris_playing=$(omarchy-shell idle status 2>/dev/null | jq -r '.mediaPlaying // false' 2>/dev/null || echo "false")
+    if [[ "$mpris_playing" == "true" ]]; then
+      return 0
+    fi
+  fi
+  if command -v pactl &>/dev/null; then
+    # Require both a RUNNING output sink and at least one sink-input that is
+    # uncorked and unmuted in the same block, avoiding silent/muted idle streams.
+    if pactl list sinks 2>/dev/null | grep -q "State: RUNNING"; then
+      if pactl list sink-inputs 2>/dev/null | awk '
+        /^Sink Input #/ { if (found) exit 0; uncorked = 0; unmuted = 0 }
+        /Corked:[[:space:]]*no/ { uncorked = 1 }
+        /Mute:[[:space:]]*no/   { unmuted = 1 }
+        { if (uncorked && unmuted) found = 1 }
+        END { exit(found ? 0 : 1) }
+      '; then
+        return 0
+      fi
+    fi
+  fi
+  return 1
+}
+
 if [[ -n "$REQUESTED_ANIMATION" ]]; then
+  if [[ ! "$REQUESTED_ANIMATION" =~ ^[A-Za-z0-9_-]+$ ]]; then
+    echo "ascii-screensaver-launch: invalid animation name '${REQUESTED_ANIMATION}'" >&2
+    exit 1
+  fi
   if [[ ! -f "${PLUGIN_ROOT}/animations/${REQUESTED_ANIMATION}/index.html" ]] && [[ ! -f "${USER_ANIMATIONS_DIR}/${REQUESTED_ANIMATION}/index.html" ]]; then
     echo "ascii-screensaver-launch: unknown animation '${REQUESTED_ANIMATION}'" >&2
     exit 1
@@ -50,21 +83,59 @@ if [[ -n "$REQUESTED_ANIMATION" ]]; then
 elif [[ ! -f "$CONFIG_FILE" ]] || ! command -v jq &>/dev/null; then
   ANIMATION="terrarium"
 else
-  ENABLED=$(jq -r '.enabled // true' "$CONFIG_FILE")
-  if [[ "$ENABLED" == "false" && "$FORCE" != "force" ]]; then
+  ENABLED=$(jq -r 'if .enabled == false then "false" else "true" end' "$CONFIG_FILE")
+  if [[ "$ENABLED" == "false" && "$FORCE" != "force" && "$FORCE" != "all" ]]; then
     exit 0
   fi
 
+  AUDIO_PLAYING=0
+  if is_audio_playing; then
+    AUDIO_PLAYING=1
+  fi
+
+  SPECTRUM_AUDIO_MODE=$(jq -r '.spectrumAudioMode // "rotation"' "$CONFIG_FILE")
+  SPECTRUM_REMOVED=$(jq -r '(.removedBuiltins // []) | index("spectrum") != null' "$CONFIG_FILE")
+  HAS_EXISTING_USER_ANIMS=$(jq -r --argjson is_user "$([[ "$CONFIG_FILE" == "$USER_CONFIG_FILE" ]] && echo true || echo false)" '
+    $is_user and ((.animations // []) | length > 0)
+  ' "$CONFIG_FILE")
+  SPECTRUM_ENABLED=$(jq -r --argjson has_existing "$HAS_EXISTING_USER_ANIMS" '
+    ([.animations[]? | select(.name == "spectrum")][0]) as $e
+    | if $e == null then (if $has_existing then false else true end)
+      elif $e.enabled == null then true
+      else $e.enabled end
+  ' "$CONFIG_FILE")
+
   MODE=$(jq -r '.mode // "random"' "$CONFIG_FILE")
-  if [[ "$MODE" == "single" ]]; then
+  if [[ "$AUDIO_PLAYING" -eq 1 && "$SPECTRUM_AUDIO_MODE" == "always" && "$SPECTRUM_ENABLED" == "true" && "$SPECTRUM_REMOVED" != "true" ]] \
+      && { [[ -f "${USER_ANIMATIONS_DIR}/spectrum/index.html" ]] || [[ -f "${PLUGIN_ROOT}/animations/spectrum/index.html" ]]; }; then
+    ANIMATION="spectrum"
+  elif [[ "$MODE" == "single" ]]; then
     ANIMATION=$(jq -r '.selectedAnimation // "terrarium"' "$CONFIG_FILE")
+    # Never auto-pick spectrum when silent.
+    if [[ "$ANIMATION" == "spectrum" && "$AUDIO_PLAYING" -eq 0 ]]; then
+      ANIMATION="terrarium"
+    fi
   else
-    mapfile -t ROWS < <(jq -r '
-      .animations[]
-      | select((.enabled // true) and ((.weight // 0) > 0))
-      | [.name, (.weight | floor)]
+    mapfile -t RAW_ROWS < <(jq -r --argjson audio "$AUDIO_PLAYING" '
+      (.removedBuiltins // []) as $removed
+      | .animations[]
+      | .name as $name
+      | select((.enabled != false) and ((.weight // 0) > 0))
+      | select(($removed | index($name)) == null)
+      | select($audio == 1 or $name != "spectrum")
+      | [$name, (.weight | floor)]
       | @tsv
     ' "$CONFIG_FILE")
+
+    # Only include animations actually present on disk so uninstalled or
+    # missing entries in an older user config never skew random selection.
+    ROWS=()
+    for row in "${RAW_ROWS[@]}"; do
+      name="${row%%$'\t'*}"
+      if [[ -f "${PLUGIN_ROOT}/animations/${name}/index.html" ]] || [[ -f "${USER_ANIMATIONS_DIR}/${name}/index.html" ]]; then
+        ROWS+=("$row")
+      fi
+    done
 
     if [[ ${#ROWS[@]} -eq 0 ]]; then
       ANIMATION="terrarium"
@@ -91,7 +162,8 @@ else
   fi
 
   if [[ ! -f "${PLUGIN_ROOT}/animations/${ANIMATION}/index.html" ]] && [[ ! -f "${USER_ANIMATIONS_DIR}/${ANIMATION}/index.html" ]]; then
-    ANIMATION="terrarium"
+    fallback=$(find "${PLUGIN_ROOT}/animations" -mindepth 2 -maxdepth 2 -name index.html 2>/dev/null | head -n 1 | xargs -r dirname | xargs -r basename)
+    ANIMATION="${fallback:-terrarium}"
   fi
 fi
 
@@ -119,7 +191,7 @@ focused=$(hyprctl monitors -j | jq -r '.[] | select(.focused == true).name')
 
 abort_screensaver() {
   pkill -f "ascii-screensaver-cmd" 2>/dev/null || true
-  pkill -f "animations/.*/index.html" 2>/dev/null || true
+  pkill -f "[s]ystem/viewer\.html" 2>/dev/null || true
   hyprctl eval 'hl.config({ cursor = { invisible = false } })' &>/dev/null \
     || hyprctl keyword cursor:invisible false &>/dev/null || true
   [[ -n "${focused:-}" ]] && hypr_focus_monitor "$focused"

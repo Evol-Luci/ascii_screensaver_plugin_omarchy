@@ -30,6 +30,7 @@ ColumnLayout {
     Layout.fillWidth: true
     visible: root.description !== ""
     text: root.description
+    textFormat: Text.PlainText
     color: Commons.Color.muted
     font.family: Style.font.family
     font.pixelSize: Style.font.caption

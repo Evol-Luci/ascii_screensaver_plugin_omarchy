@@ -48,7 +48,7 @@ Item {
     stdout: SplitParser {
       onRead: function(line) {
         var name = line.trim()
-        if (name) pendingNames.push(name)
+        if (name && name.charAt(0) !== ".") pendingNames.push(name)
       }
     }
     onExited: function(code, signal) {

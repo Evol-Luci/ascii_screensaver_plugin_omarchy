@@ -218,5 +218,28 @@ check("space key", V.isValidHotkeyKey("F 12"), false);
 check("empty key", V.isValidHotkeyKey(""), false);
 check("overlong key", V.isValidHotkeyKey(new Array(40).join("F")), false);
 
+// --- version comparison & built-in override decisions ---------------------
+check("parseVersion parses semver", JSON.stringify(V.parseVersion("2.1.3")), JSON.stringify([2, 1, 3]));
+check("parseVersion rejects garbage", V.parseVersion("v2.0"), null);
+check("compareVersions major higher", V.compareVersions("2.0.0", "1.9.9"), 1);
+check("compareVersions minor numeric not lexical", V.compareVersions("1.10.0", "1.2.0"), 1);
+check("compareVersions equal", V.compareVersions("2.0.0", "2.0.0"), 0);
+check("compareVersions lower", V.compareVersions("1.0.0", "2.0.0"), -1);
+check("isNewerVersion true when remote > local", V.isNewerVersion("2.0.0", "1.0.0"), true);
+check("isNewerVersion false when equal", V.isNewerVersion("2.0.0", "2.0.0"), false);
+check("isNewerVersion false when remote < local", V.isNewerVersion("1.0.0", "2.0.0"), false);
+
+var builtins = { crystals: "1.0.0", aurora: "2.0.0" };
+check("non-builtin always downloads",
+  V.shouldDownloadFromMarketplace("lighthouse", "1.0.0", builtins, false), true);
+check("outdated builtin downloads newer marketplace version",
+  V.shouldDownloadFromMarketplace("crystals", "2.0.0", builtins, false), true);
+check("up-to-date builtin un-hides without downloading",
+  V.shouldDownloadFromMarketplace("aurora", "2.0.0", builtins, false), false);
+check("builtin ahead of marketplace un-hides without downloading",
+  V.shouldDownloadFromMarketplace("aurora", "1.5.0", builtins, false), false);
+check("already user-overridden builtin downloads on update",
+  V.shouldDownloadFromMarketplace("aurora", "2.0.0", builtins, true), true);
+
 console.log((failures === 0 ? "PASS" : "FAIL") + " — " + (checks - failures) + "/" + checks + " checks passed");
 process.exit(failures === 0 ? 0 : 1);
