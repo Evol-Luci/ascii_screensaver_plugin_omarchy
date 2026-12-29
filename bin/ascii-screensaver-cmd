@@ -123,7 +123,9 @@ fi
 AUDIO_FEED_PID=""
 
 needs_audio_feed() {
-  [[ "$ANIMATION" == "spectrum" || "$ANIMATION" == "reel_to_reel" ]] && return 0
+  case "$ANIMATION" in
+    spectrum|reel_to_reel|seismograph|lava_lamp|pulsar|sonar) return 0 ;;
+  esac
   if [[ -n "${MANIFEST:-}" && -f "$MANIFEST" ]] && command -v jq &>/dev/null; then
     jq -e '.audioReactive == true' "$MANIFEST" >/dev/null 2>&1 && return 0
   fi

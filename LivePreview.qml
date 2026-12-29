@@ -90,7 +90,7 @@ Item {
   }
 
   function usesAudioFeed(name) {
-    return name === "spectrum" || name === "reel_to_reel"
+    return ["spectrum", "reel_to_reel", "seismograph", "lava_lamp", "pulsar", "sonar"].indexOf(name) !== -1
   }
 
   function launch() {
